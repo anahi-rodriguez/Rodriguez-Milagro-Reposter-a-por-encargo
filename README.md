@@ -60,7 +60,7 @@ python -c "import sqlite3; c=sqlite3.connect('reposteria.db'); c.executescript(o
 - [x] Avance 1: capas y CRUD de 2 tablas
 - [x] Proyecto 2: CRUD completo, reglas de negocio, login y pruebas
 - [x] Avance 2: dashboard
-- [ ] Avance 3: reportes, CSV y respaldo
+- [x] Avance 3: reportes, CSV y respaldo
 - [ ] Proyecto final
 
 ## Cómo ejecutar

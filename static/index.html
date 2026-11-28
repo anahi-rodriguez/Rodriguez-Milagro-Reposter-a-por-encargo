@@ -7,52 +7,170 @@
 <link rel="stylesheet" href="estilos.css">
 </head>
 <body>
+
+<!-- Avisos flotantes (éxito / error) -->
 <div id="mensaje" class="mensaje oculto"></div>
 
-<!-- Pantalla de login -->
-<section id="pantalla-login" class="tarjeta-login oculto">
-    <h1>Repostería por encargo</h1>
-    <form id="form-login">
-    <input id="login-usuario" placeholder="Usuario" required>
-    <input id="login-clave" type="password" placeholder="Contraseña" required>
-    <button type="submit">Entrar</button>
+<!-- ===== Pantalla de inicio de sesión ===== -->
+<section id="pantalla-login" class="oculto">
+    <form id="form-login" class="tarjeta-login">
+    <div class="logo-grande">🧁</div>
+    <h1>Dulce Encargo</h1>
+    <p class="subtitulo">Sistema de repostería por encargo</p>
+    <label>Usuario <input type="text" id="login-usuario" autocomplete="username" required></label>
+    <label>Contraseña <input type="password" id="login-clave" autocomplete="current-password" required></label>
+    <button type="submit" class="ancho-total">Iniciar sesión</button>
     </form>
 </section>
 
-<!-- Pantalla principal -->
-<section id="pantalla-app" class="oculto">
-    <header>
-    <h1>Repostería por encargo</h1>
-    <nav id="menu"></nav>
-    <button id="btn-salir" class="secundario">Salir</button>
-    </header>
-
-    <main>
-    <h2 id="titulo"></h2>
-    <div class="barra">
-        <input id="buscador" placeholder="Buscar por nombre...">
-        <button id="btn-nuevo">+ Nuevo</button>
+<!-- ===== Aplicación ===== -->
+<div id="pantalla-app" class="oculto">
+    <aside class="lateral">
+    <div class="marca">
+        <span class="logo">🧁</span>
+        <div>
+        <strong>Dulce Encargo</strong>
+        <small>Repostería por encargo</small>
+        </div>
     </div>
+    <nav id="menu"></nav>
+    <button id="btn-salir" class="salir">⎋ Cerrar sesión</button>
+    </aside>
+
+    <div class="contenido">
+
+<!-- Vista de inicio: resumen del negocio -->
+<main id="vista-inicio" class="oculto">
+<header class="cabecera-vista">
+<div>
+    <h2 id="saludo"></h2>
+    <p class="subtitulo" id="fecha-hoy"></p>
+</div>
+<div class="herramientas">
+    <button id="btn-csv" class="secundario">⬇ Exportar pedidos (CSV)</button>
+    <button id="btn-respaldo">💾 Respaldar ahora</button>
+</div>
+</header>
+<section class="tarjetas" id="tarjetas"></section>
+<section class="paneles">
+    <div class="panel"><h3>Estado de los pedidos</h3><div id="panel-estados"></div></div>
+    <div class="panel"><h3>Ingredientes con menos existencia</h3><div id="panel-ingredientes"></div></div>
+</section>
+<section class="panel">
+    <h3>Pedidos recientes</h3>
+    <div class="tabla-contenedor sin-sombra">
     <table>
-        <thead id="encabezado"></thead>
-        <tbody id="filas"></tbody>
+        <thead><tr><th>ID</th><th>Cliente</th><th>Entrega</th><th class="num">Total</th><th>Estado</th></tr></thead>
+        <tbody id="filas-recientes"></tbody>
     </table>
+    </div>
+</section>
+</main>
+
+    <!-- Vista genérica: clientes, productos, ingredientes -->
+    <main id="vista-tabla">
+        <header class="cabecera-vista">
+        <div>
+            <h2 id="titulo"></h2>
+            <p class="subtitulo" id="subtitulo-vista"></p>
+        </div>
+        <div class="herramientas">
+            <input type="search" id="buscador" placeholder="🔍 Buscar...">
+            <button id="btn-nuevo">+ Nuevo</button>
+        </div>
+        </header>
+        <div class="tabla-contenedor">
+        <table>
+            <thead id="encabezado"></thead>
+            <tbody id="filas"></tbody>
+        </table>
+        </div>
     </main>
 
-    <!-- Ventana para crear y editar -->
-    <dialog id="dialogo">
+    <!-- Vista de pedidos -->
+    <main id="vista-pedidos" class="oculto">
+        <header class="cabecera-vista">
+        <div>
+            <h2>Pedidos</h2>
+            <p class="subtitulo" id="resumen-lista"></p>
+        </div>
+        <div class="herramientas">
+            <select id="filtro-estado"><option value="">Todos los estados</option></select>
+            <button id="btn-nuevo-pedido">+ Nuevo pedido</button>
+        </div>
+        </header>
+        <div class="tabla-contenedor">
+        <table>
+            <thead>
+            <tr><th>ID</th><th>Cliente</th><th>Entrega</th><th>Total</th><th>Anticipo</th><th>Saldo</th><th>Estado</th><th>Acciones</th></tr>
+            </thead>
+            <tbody id="filas-pedidos"></tbody>
+        </table>
+        </div>
+    </main>
+    </div>
+</div>
+
+<!-- ===== Ventana: crear / editar registro ===== -->
+<dialog id="dialogo">
     <form id="form-registro">
-        <h3 id="titulo-form"></h3>
-        <div id="campos"></div>
-        <p id="error-form" class="error-form"></p>
-        <div class="botones">
+    <h3 id="titulo-form"></h3>
+    <div id="campos" class="campos"></div>
+    <p id="error-form" class="error"></p>
+    <div class="botones">
         <button type="button" id="btn-cancelar" class="secundario">Cancelar</button>
         <button type="submit">Guardar</button>
-        </div>
+    </div>
     </form>
-    </dialog>
-</section>
+</dialog>
+
+<!-- ===== Ventana: detalle de pedido ===== -->
+<dialog id="dialogo-detalle" class="ancho">
+    <div id="contenido-detalle"></div>
+    <div class="botones">
+    <button type="button" id="btn-cerrar-detalle" class="secundario">Cerrar</button>
+    </div>
+</dialog>
+
+<!-- ===== Ventana: nuevo pedido ===== -->
+<dialog id="dialogo-pedido" class="ancho">
+    <form id="form-pedido">
+    <h3>Nuevo pedido</h3>
+    <div class="campos dos-columnas">
+        <label>Cliente <select id="pedido-cliente"></select></label>
+        <label>Fecha de entrega <input type="date" id="pedido-entrega" required></label>
+    </div>
+    <label>Dirección de entrega <input type="text" id="pedido-direccion" required></label>
+
+    <h4>Productos</h4>
+    <div id="lineas-productos"></div>
+    <button type="button" id="btn-agregar-linea" class="secundario">+ Agregar producto</button>
+
+    <p id="resumen-pedido" class="resumen-pedido"></p>
+    <label>Anticipo (L) <input type="number" id="pedido-anticipo" step="0.01" min="0" required></label>
+    <p id="error-pedido" class="error"></p>
+    <div class="botones">
+        <button type="button" id="btn-cancelar-pedido" class="secundario">Cancelar</button>
+        <button type="submit">Guardar pedido</button>
+    </div>
+    </form>
+</dialog>
+
+<!-- ===== Ventana de confirmación (reemplaza al confirm() del navegador) ===== -->
+<dialog id="dialogo-confirmar" class="confirmacion">
+    <form method="dialog">
+    <div class="icono-confirmar" id="confirmar-icono">⚠️</div>
+    <h3 id="confirmar-titulo"></h3>
+    <p id="confirmar-texto"></p>
+    <div class="botones centrado">
+        <button type="submit" value="no" class="secundario">Cancelar</button>
+        <button type="submit" value="si" id="confirmar-si">Aceptar</button>
+    </div>
+    </form>
+</dialog>
 
 <script src="app.js"></script>
+<script src="pedidos.js"></script>
+<script src="inicio.js"></script>
 </body>
 </html>
