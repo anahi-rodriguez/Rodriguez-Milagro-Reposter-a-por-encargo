@@ -106,3 +106,32 @@ def test_crear_respaldo_genera_un_archivo(cliente, tmp_path, monkeypatch):
     monkeypatch.setattr(respaldo, "CARPETA", tmp_path / "respaldos")
     nombre = respaldo.crear_respaldo()
     assert (tmp_path / "respaldos" / nombre).exists()
+
+from repositorios.usuario_repositorio import UsuarioRepositorio
+from seguridad import encriptar_password
+
+
+def _cabeceras_de_empleado(api):
+    UsuarioRepositorio().crear({
+        "username": "empleado1",
+        "password_hash": encriptar_password("clave123"),
+        "rol": "empleado",
+        "activo": 1,
+    })
+    r = api.post("/auth/login", data={"username": "empleado1", "password": "clave123"})
+    return {"Authorization": "Bearer " + r.json()["access_token"]}
+
+
+def test_empleado_puede_consultar_clientes(api):
+    r = api.get("/clientes/", headers=_cabeceras_de_empleado(api))
+    assert r.status_code == 200
+
+
+def test_empleado_no_puede_borrar_cliente(api):
+    r = api.delete("/clientes/1", headers=_cabeceras_de_empleado(api))
+    assert r.status_code == 403
+
+
+def test_empleado_no_puede_ver_reportes(api):
+    r = api.get("/reportes/ventas", headers=_cabeceras_de_empleado(api))
+    assert r.status_code == 403

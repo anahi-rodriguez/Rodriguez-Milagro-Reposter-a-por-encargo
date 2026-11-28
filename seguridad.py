@@ -1,5 +1,6 @@
 import os
 from datetime import datetime, timedelta, timezone
+from fastapi import Depends, HTTPException, Request
 
 import bcrypt
 import jwt
@@ -46,4 +47,29 @@ def obtener_usuario_actual(token: str = Depends(esquema_oauth)):
     usuario = repo_usuarios.obtener_por_username(datos.get("sub"))
     if usuario is None or not usuario["activo"]:
         raise error
+    return usuario
+
+# ---------- Control de acceso por rol (RBAC) ----------
+def _prohibido():
+    return HTTPException(status_code=403, detail="No tienes permiso para realizar esta acción")
+
+
+def solo_admin(usuario=Depends(obtener_usuario_actual)):
+    """Todo el router es solo para administradores."""
+    if usuario["rol"] != "admin":
+        raise _prohibido()
+    return usuario
+
+
+def admin_para_escribir(request: Request, usuario=Depends(obtener_usuario_actual)):
+    """Cualquier usuario puede consultar (GET); solo el admin crea, edita o borra."""
+    if request.method != "GET" and usuario["rol"] != "admin":
+        raise _prohibido()
+    return usuario
+
+
+def admin_para_borrar(request: Request, usuario=Depends(obtener_usuario_actual)):
+    """El empleado puede consultar, crear y editar; solo el admin borra."""
+    if request.method == "DELETE" and usuario["rol"] != "admin":
+        raise _prohibido()
     return usuario

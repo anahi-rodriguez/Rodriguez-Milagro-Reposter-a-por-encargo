@@ -80,7 +80,7 @@ function dibujarPedidos(pedidos) {
     if (p.estado === "pendiente") {
       acciones.appendChild(crearBoton("Confirmar", "exito", () => confirmarPedido(p.id)));
     }
-    acciones.appendChild(crearBoton("Eliminar", "peligro", () => eliminarPedido(p.id)));
+    acciones.appendChild(crearBoton("Eliminar", "peligro solo-admin", () => eliminarPedido(p.id)));
     fila.appendChild(acciones);
 
     cuerpo.appendChild(fila);

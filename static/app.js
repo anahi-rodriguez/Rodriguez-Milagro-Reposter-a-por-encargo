@@ -42,6 +42,7 @@ const SECCIONES = {
     ],
   },
   pedidos: { titulo: "Pedidos", icono: "📦", personalizada: true },
+  soloAdminEscribe: true,
 };
 
 // ---------- Estado ----------
@@ -112,6 +113,7 @@ function mostrarLogin() {
 function mostrarApp() {
   $("pantalla-login").classList.add("oculto");
   $("pantalla-app").classList.remove("oculto");
+  document.body.dataset.rol = leerRol() || "empleado";
   cambiarSeccion("inicio");
 }
 
@@ -172,6 +174,7 @@ function cambiarSeccion(clave) {
   $("buscador").value = "";
   $("titulo").textContent = SECCIONES[clave].titulo;
   $("subtitulo-vista").textContent = SECCIONES[clave].descripcion;
+  $("btn-nuevo").classList.toggle("solo-admin", Boolean(SECCIONES[clave].soloAdminEscribe));
   cargarLista();
 }
 
@@ -235,8 +238,8 @@ function dibujarTabla() {
       agregarCelda(fila, registro[campo.nombre] ?? "");
     }
     const acciones = document.createElement("td");
-    acciones.appendChild(crearBoton("Editar", "secundario", () => abrirFormulario(registro)));
-    acciones.appendChild(crearBoton("Eliminar", "peligro", () => eliminar(registro.id)));
+    acciones.appendChild(crearBoton("Editar", config.soloAdminEscribe ? "secundario solo-admin" : "secundario", () => abrirFormulario(registro)));
+acciones.appendChild(crearBoton("Eliminar", "peligro solo-admin", () => eliminar(registro.id)));
     fila.appendChild(acciones);
     cuerpo.appendChild(fila);
   }
@@ -340,3 +343,14 @@ window.addEventListener("load", () => {
   if (token) mostrarApp();
   else mostrarLogin();
 });
+
+// Lee el rol que viene dentro del token. Es solo para mostrar u ocultar botones:
+// la seguridad real la hace el servidor.
+function leerRol() {
+  try {
+    const carga = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    return JSON.parse(atob(carga)).rol;
+  } catch {
+    return null;
+  }
+}
