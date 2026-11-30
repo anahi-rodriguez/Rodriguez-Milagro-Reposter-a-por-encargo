@@ -198,4 +198,4 @@ Resultado esperado: `19 passed`.
 - [x] Proyecto 2: CRUD completo, reglas de negocio, login y pruebas
 - [x] Avance 2: dashboard
 - [x] Avance 3: reportes con colecciones, CSV y respaldo en hilo
-- [ ] Proyecto final y defensa
+- [x] Proyecto final y defensa
