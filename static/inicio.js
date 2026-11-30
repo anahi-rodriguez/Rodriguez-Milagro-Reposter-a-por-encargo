@@ -15,7 +15,9 @@ function suma(lista, funcion) {
 
 function tarjeta(icono, titulo, valor, detalle, color, alPresionar) {
   const caja = el("div", "", "tarjeta-dato clicable " + color);
-  caja.appendChild(el("div", icono, "burbuja"));
+  const burbuja = el("div", "", "burbuja");
+  burbuja.innerHTML = ICONOS[icono]; // icono propio del sistema
+  caja.appendChild(burbuja);
   const texto = el("div");
   texto.appendChild(el("span", titulo));
   texto.appendChild(el("strong", valor));
@@ -37,7 +39,7 @@ async function cargarInicio() {
     for (const c of clientes) nombres[c.id] = c.nombre;
     datosInicio = { pedidos, clientes, ingredientes, nombres };
 
-    $("saludo").textContent = saludoSegunHora() + " 👋";
+    $("saludo").textContent = saludoSegunHora();
     $("fecha-hoy").textContent = "Resumen de tu repostería · " + fechaLegible(fechaEnDias(0));
 
     // --- Tarjetas con números clave (cada una abre su página de detalle) ---
@@ -48,10 +50,33 @@ async function cargarInicio() {
 
     const tarjetas = $("tarjetas");
     tarjetas.innerHTML = "";
-    tarjetas.appendChild(tarjeta("💰", "Ventas totales", dinero(ventas), validos.length + " pedidos válidos", "rosa", () => abrirDetalle("ventas")));
-    tarjetas.appendChild(tarjeta("📦", "Pedidos activos", activos.length, "Pendientes, confirmados y en preparación", "ambar", () => abrirDetalle("activos")));
-    tarjetas.appendChild(tarjeta("🧾", "Saldo por cobrar", dinero(porCobrar), "De los pedidos activos", "azul", () => abrirDetalle("cobrar")));
-    tarjetas.appendChild(tarjeta("👥", "Clientes", clientes.length, "Registrados en el sistema", "verde", () => abrirDetalle("clientes")));
+    tarjetas.appendChild(tarjeta("ventas", "Ventas totales", dinero(ventas), validos.length + " pedidos válidos", "rosa", () => abrirDetalle("ventas")));
+    tarjetas.appendChild(tarjeta("activos", "Pedidos activos", activos.length, "Pendientes, confirmados y en preparación", "ambar", () => abrirDetalle("activos")));
+    tarjetas.appendChild(tarjeta("cobrar", "Saldo por cobrar", dinero(porCobrar), "De los pedidos activos", "azul", () => abrirDetalle("cobrar")));
+    tarjetas.appendChild(tarjeta("clientes", "Clientes", clientes.length, "Registrados en el sistema", "verde", () => abrirDetalle("clientes")));
+
+    // --- Próximas entregas (lo más importante del día a día) ---
+    const lista = $("lista-entregas");
+    lista.innerHTML = "";
+    const proximas = [...activos].sort((a, b) => a.fecha_entrega.localeCompare(b.fecha_entrega)).slice(0, 5);
+    if (proximas.length === 0) lista.appendChild(el("p", "No hay entregas pendientes", "vacio-panel"));
+    for (const p of proximas) {
+      const [anio, mes, dia] = p.fecha_entrega.slice(0, 10).split("-").map(Number);
+      const meses = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+      const cuando = textoDias(p.fecha_entrega);
+      const fila = el("div", "", "entrega");
+      const fecha = el("div", "", "fecha-caja" + (cuando.urgente ? " urgente" : ""));
+      fecha.appendChild(el("strong", dia));
+      fecha.appendChild(el("span", meses[mes - 1]));
+      const info = el("div", "", "entrega-info");
+      info.appendChild(el("strong", nombres[p.cliente_id] || "Cliente " + p.cliente_id));
+      info.appendChild(el("small", "Pedido #" + p.id + " · " + dinero(p.total)));
+      const lado = el("div", "", "entrega-lado");
+      lado.appendChild(etiquetaEstado(p.estado));
+      lado.appendChild(el("small", cuando.texto, cuando.urgente ? "falta" : ""));
+      fila.append(fecha, info, lado);
+      lista.appendChild(fila);
+    }
 
     // --- Pedidos por estado (barras de colores) ---
     const panelEstados = $("panel-estados");
@@ -120,6 +145,17 @@ function nombreDe(pedido) {
 }
 
 // Texto como "en 3 días" o "vencido hace 2 días"
+function textoDias(fecha) {
+  const [anio, mes, dia] = fecha.slice(0, 10).split("-").map(Number);
+  const hoy = new Date();
+  const inicioHoy = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+  const dias = Math.round((new Date(anio, mes - 1, dia) - inicioHoy) / 86400000);
+  if (dias < 0) return { texto: "Vencido hace " + Math.abs(dias) + (dias === -1 ? " día" : " días"), urgente: true };
+  if (dias === 0) return { texto: "Hoy", urgente: true };
+  if (dias === 1) return { texto: "Mañana", urgente: true };
+  return { texto: "En " + dias + " días", urgente: false };
+}
+
 function celdaDias(fecha) {
   const [anio, mes, dia] = fecha.slice(0, 10).split("-").map(Number);
   const hoy = new Date();
@@ -269,3 +305,6 @@ async function respaldarAhora() {
 
 $("btn-csv").addEventListener("click", descargarCsv);
 $("btn-respaldo").addEventListener("click", respaldarAhora);
+// Enlaces de los paneles de Inicio
+$("ir-pedidos").addEventListener("click", () => cambiarSeccion("pedidos"));
+$("ir-ingredientes").addEventListener("click", () => cambiarSeccion("ingredientes"));

@@ -154,10 +154,10 @@ function dibujarPedidos(pedidos) {
     // Lo demás va en un menú desplegable, así todas las filas se ven iguales
     const opciones = [];
     if (p.estado === "pendiente") {
-      opciones.push({ texto: "✔ Confirmar pedido", clase: "exito", accion: () => confirmarPedido(p.id) });
+      opciones.push({ texto: "Confirmar pedido", clase: "exito", accion: () => confirmarPedido(p.id) });
     }
     if (esAdmin()) {
-      opciones.push({ texto: "🗑 Eliminar", clase: "peligro", accion: () => eliminarPedido(p.id) });
+      opciones.push({ texto: "Eliminar pedido", clase: "peligro", accion: () => eliminarPedido(p.id) });
     }
     if (opciones.length > 0) {
       const mas = crearBoton("⋯", "secundario btn-mas", () => abrirMenuAcciones(mas, opciones));
@@ -208,7 +208,7 @@ async function verPedido(id) {
       ["Cant.", "Producto", "Precio", "Subtotal"],
       pedido.detalles.map((d) => {
         const producto = el("td", d.producto);
-        if (d.personalizacion) producto.appendChild(el("small", "✎ " + d.personalizacion));
+        if (d.personalizacion) producto.appendChild(el("small", "Personalización: " + d.personalizacion));
         return [
           el("td", d.cantidad),
           producto,
@@ -227,7 +227,7 @@ async function verPedido(id) {
         const celdas = [el("td", i.ingrediente), el("td", i.necesario + " " + i.unidad)];
         if (pendiente) {
           celdas.push(el("td", i.existencia + " " + i.unidad));
-          celdas.push(el("td", i.alcanza ? "✔ Alcanza" : "✘ Falta", i.alcanza ? "ok" : "falta"));
+          celdas.push(el("td", i.alcanza ? "Alcanza" : "Falta", i.alcanza ? "ok" : "falta"));
         }
         return celdas;
       }),
@@ -275,7 +275,7 @@ async function confirmarPedido(id) {
     titulo: "¿Confirmar el pedido #" + id + "?",
     mensaje: "Se descontarán del inventario los ingredientes que necesita este pedido.",
     textoSi: "Sí, confirmar",
-    icono: "✅",
+    icono: "confirmar",
   });
   if (!seguro) return;
   try {
@@ -293,7 +293,7 @@ async function eliminarPedido(id) {
     mensaje: "Se borrará el pedido con todo su detalle. Esta acción no se puede deshacer.",
     textoSi: "Sí, eliminar",
     peligro: true,
-    icono: "🗑️",
+    icono: "eliminar",
   });
   if (!seguro) return;
   try {
