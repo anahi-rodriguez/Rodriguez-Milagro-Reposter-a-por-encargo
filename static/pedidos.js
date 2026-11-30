@@ -156,8 +156,15 @@ function dibujarPedidos(pedidos) {
     if (p.estado === "pendiente") {
       opciones.push({ texto: "Confirmar pedido", clase: "exito", accion: () => confirmarPedido(p.id) });
     }
+    if (p.estado === "confirmado") {
+      opciones.push({ texto: "Pasar a en preparación", accion: () => cambiarEstadoPedido(p.id, "en_preparacion") });
+    }
+    if (p.estado === "confirmado" || p.estado === "en_preparacion") {
+      opciones.push({ texto: "Marcar como entregado", clase: "exito", accion: () => cambiarEstadoPedido(p.id, "entregado") });
+    }
     if (p.estado !== "entregado" && p.estado !== "cancelado") {
       opciones.push({ texto: "Editar pedido", accion: () => abrirEditarPedido(p.id) });
+      opciones.push({ texto: "Cancelar pedido", clase: "peligro", accion: () => cambiarEstadoPedido(p.id, "cancelado") });
     }
     if (esAdmin()) {
       opciones.push({ texto: "Eliminar pedido", clase: "peligro", accion: () => eliminarPedido(p.id) });
@@ -476,3 +483,33 @@ $("form-editar-pedido").addEventListener("submit", async (evento) => {
     $("error-editar-pedido").textContent = error.message; // las reglas de fecha y anticipo las valida el servidor
   }
 });
+
+
+// ---------- Cambiar el estado de un pedido (en preparación, entregado, cancelado) ----------
+async function cambiarEstadoPedido(id, estado) {
+  const textos = {
+    en_preparacion: { titulo: "¿Pasar el pedido #" + id + " a preparación?", mensaje: "Indica que ya se empezó a preparar.", si: "Sí, pasar", icono: "confirmar" },
+    entregado: { titulo: "¿Marcar el pedido #" + id + " como entregado?", mensaje: "Un pedido entregado ya no se puede editar ni cancelar.", si: "Sí, entregado", icono: "confirmar" },
+    cancelado: { titulo: "¿Cancelar el pedido #" + id + "?", mensaje: "Si el pedido ya estaba confirmado, los ingredientes vuelven al inventario. No se puede deshacer.", si: "Sí, cancelar", icono: "alerta" },
+  };
+  const t = textos[estado];
+  const seguro = await confirmar({
+    titulo: t.titulo,
+    mensaje: t.mensaje,
+    textoSi: t.si,
+    peligro: estado === "cancelado",
+    icono: t.icono,
+  });
+  if (!seguro) return;
+  try {
+    await llamarApi("/pedidos/" + id + "/estado", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ estado: estado }),
+    });
+    mostrarMensaje("Estado del pedido actualizado");
+    cargarPedidos();
+  } catch (error) {
+    mostrarMensaje(error.message, "error");
+  }
+}

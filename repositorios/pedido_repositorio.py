@@ -93,6 +93,24 @@ class PedidoRepositorio(RepositorioBase):
         finally:
             conexion.close()
 
+    def cambiar_estado(self, pedido_id, estado, devolver=None):
+        """Cambia el estado de un pedido. Si se cancela un pedido que ya había
+        descontado ingredientes, `devolver` trae lo que hay que regresar al inventario."""
+        conexion = obtener_conexion()
+        try:
+            for n in devolver or []:
+                conexion.execute(
+                    "UPDATE ingredientes SET existencia = existencia + ? WHERE id = ?",
+                    (n["necesario"], n["ingrediente_id"]),
+                )
+            conexion.execute("UPDATE pedidos SET estado = ? WHERE id = ?", (estado, pedido_id))
+            conexion.commit()
+        except Exception:
+            conexion.rollback()
+            raise
+        finally:
+            conexion.close()
+
     def entregas_del_dia(self, fecha):
         return self._consultar(
             """SELECT p.id, c.nombre AS cliente, c.telefono, p.direccion,

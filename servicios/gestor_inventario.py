@@ -20,3 +20,8 @@ class GestorInventario:
 
     def descontar_por_pedido(self, pedido_id):
         self.repo.confirmar_descontando(pedido_id, self.necesidades(pedido_id))
+
+    def cambiar_estado(self, pedido_id, estado, devolver_ingredientes=False):
+        # Al cancelar un pedido que ya había descontado ingredientes, se devuelven al inventario
+        devolver = self.repo.ingredientes_necesarios(pedido_id) if devolver_ingredientes else []
+        self.repo.cambiar_estado(pedido_id, estado, devolver)
