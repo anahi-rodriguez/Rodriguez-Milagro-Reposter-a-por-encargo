@@ -156,6 +156,9 @@ function dibujarPedidos(pedidos) {
     if (p.estado === "pendiente") {
       opciones.push({ texto: "Confirmar pedido", clase: "exito", accion: () => confirmarPedido(p.id) });
     }
+    if (p.estado !== "entregado" && p.estado !== "cancelado") {
+      opciones.push({ texto: "Editar pedido", accion: () => abrirEditarPedido(p.id) });
+    }
     if (esAdmin()) {
       opciones.push({ texto: "Eliminar pedido", clase: "peligro", accion: () => eliminarPedido(p.id) });
     }
@@ -431,3 +434,45 @@ for (const estado of ESTADOS) {
   $("filtro-estado").appendChild(opcion);
 }
 $("filtro-estado").addEventListener("change", cargarPedidos);
+
+// ---------- Editar un pedido (fecha de entrega, dirección y anticipo) ----------
+let editandoPedidoId = null;
+
+async function abrirEditarPedido(id) {
+  try {
+    const pedido = await llamarApi("/pedidos/" + id);
+    editandoPedidoId = id;
+    $("titulo-editar-pedido").textContent = "Editar pedido #" + id;
+    $("editar-entrega").value = String(pedido.fecha_entrega).slice(0, 10);
+    $("editar-direccion").value = pedido.direccion;
+    $("editar-anticipo").value = pedido.anticipo;
+    $("editar-ayuda").textContent = "Total del pedido: " + dinero(pedido.total) + ". Anticipo mínimo: " + dinero(pedido.total / 2) + ".";
+    $("error-editar-pedido").textContent = "";
+    $("dialogo-editar-pedido").showModal();
+  } catch (error) {
+    mostrarMensaje(error.message, "error");
+  }
+}
+
+$("btn-cancelar-editar").addEventListener("click", () => $("dialogo-editar-pedido").close());
+
+$("form-editar-pedido").addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  const datos = {
+    fecha_entrega: $("editar-entrega").value,
+    direccion: $("editar-direccion").value.trim(),
+    anticipo: Number($("editar-anticipo").value),
+  };
+  try {
+    await llamarApi("/pedidos/" + editandoPedidoId, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(datos),
+    });
+    $("dialogo-editar-pedido").close();
+    mostrarMensaje("Pedido actualizado correctamente");
+    cargarPedidos();
+  } catch (error) {
+    $("error-editar-pedido").textContent = error.message; // las reglas de fecha y anticipo las valida el servidor
+  }
+});

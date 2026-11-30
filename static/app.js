@@ -17,6 +17,7 @@ const ICONOS = {
   descargar: _svg('<path d="M12 4v11"/><path d="m7.500 11 4.500 4.500 4.500-4.500"/><path d="M5 20h14"/>'),
   respaldo: _svg('<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4"/><path d="M8 20v-6h8v6"/>'),
   buscar: _svg('<circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/>'),
+  recetas: _svg('<path d="M5 4.500A1.500 1.500 0 0 1 6.500 3H19v15H6.500A1.500 1.500 0 0 0 5 19.500z"/><path d="M5 19.500A1.500 1.500 0 0 0 6.500 21H19v-3"/><path d="M9 8h6M9 12h4"/>'),
   salir: _svg('<path d="M10 21H5V3h5"/><path d="m16 16.500 4.500-4.500L16 7.500"/><path d="M20.500 12H9"/>'),
 };
 
@@ -57,6 +58,7 @@ const SECCIONES = {
       { nombre: "dias_preparacion", etiqueta: "Días de preparación", tipo: "number", paso: "1", requerido: true, formato: "dias" },
     ],
   },
+  recetas: { titulo: "Recetas", icono: "recetas", grupo: "Catálogo e inventario" },
   ingredientes: {
     titulo: "Ingredientes",
     icono: "ingredientes",
@@ -76,6 +78,7 @@ const SECCIONES = {
 // ---------- Estado ----------
 let token = sessionStorage.getItem("token");
 let seccion = "clientes";
+let catalogoIngredientes = [];
 let registros = [];
 let editandoId = null;
 let temporizadorBusqueda = null;
@@ -230,7 +233,7 @@ function dibujarMenu() {
 
 function cambiarSeccion(clave) {
   seccion = clave;
-  for (const vista of ["vista-tabla", "vista-pedidos", "vista-inicio", "vista-detalle"]) $(vista).classList.add("oculto");
+  for (const vista of ["vista-tabla", "vista-pedidos", "vista-inicio", "vista-detalle", "vista-recetas"]) $(vista).classList.add("oculto");
   dibujarMenu();
 
   if (clave === "inicio") {
@@ -241,6 +244,11 @@ function cambiarSeccion(clave) {
   if (clave === "pedidos") {
     $("vista-pedidos").classList.remove("oculto");
     cargarPedidos();
+    return;
+  }
+  if (clave === "recetas") {
+    $("vista-recetas").classList.remove("oculto");
+    cargarRecetas();
     return;
   }
   $("vista-tabla").classList.remove("oculto");

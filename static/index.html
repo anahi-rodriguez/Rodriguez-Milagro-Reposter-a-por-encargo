@@ -123,6 +123,26 @@
         </div>
     </main>
 
+    <!-- Vista de recetas -->
+    <main id="vista-recetas" class="oculto">
+        <header class="cabecera-vista">
+        <div>
+            <h2>Recetas</h2>
+            <p class="subtitulo" id="receta-resumen"></p>
+        </div>
+        <div class="herramientas">
+            <select id="receta-producto"></select>
+            <button id="btn-nueva-receta" class="solo-admin">+ Agregar ingrediente</button>
+        </div>
+        </header>
+        <div class="tabla-contenedor">
+        <table>
+            <thead><tr><th>ID</th><th>Ingrediente</th><th>Cantidad por unidad</th><th class="solo-admin">Acciones</th></tr></thead>
+            <tbody id="filas-receta"></tbody>
+        </table>
+        </div>
+    </main>
+
     <!-- Vista de pedidos -->
     <main id="vista-pedidos" class="oculto">
         <header class="cabecera-vista">
@@ -192,6 +212,37 @@
     </form>
 </dialog>
 
+<!-- ===== Ventana: agregar o editar ingrediente de una receta ===== -->
+<dialog id="dialogo-receta">
+    <form id="form-receta">
+    <h3 id="titulo-receta"></h3>
+    <label>Ingrediente <select id="receta-ingrediente"></select></label>
+    <label>Cantidad por cada unidad del producto <input type="number" id="receta-cantidad" step="any" min="0" required></label>
+    <p id="error-receta" class="error"></p>
+    <div class="botones">
+        <button type="button" id="btn-cancelar-receta" class="secundario">Cancelar</button>
+        <button type="submit">Guardar</button>
+    </div>
+    </form>
+</dialog>
+
+<!-- ===== Ventana: editar pedido ===== -->
+<dialog id="dialogo-editar-pedido">
+    <form id="form-editar-pedido">
+    <h3 id="titulo-editar-pedido"></h3>
+    <label>Fecha de entrega <input type="date" id="editar-entrega" required></label>
+    <label>Dirección de entrega <input type="text" id="editar-direccion" required></label>
+    <label>Anticipo (L) <input type="number" id="editar-anticipo" step="0.01" min="0" required></label>
+    <p class="subtitulo" id="editar-ayuda"></p>
+    <p class="subtitulo">Los productos no se cambian aquí: si el cliente cambia el encargo, se crea un pedido nuevo.</p>
+    <p id="error-editar-pedido" class="error"></p>
+    <div class="botones">
+        <button type="button" id="btn-cancelar-editar" class="secundario">Cancelar</button>
+        <button type="submit">Guardar cambios</button>
+    </div>
+    </form>
+</dialog>
+
 <!-- ===== Ventana de confirmación (reemplaza al confirm() del navegador) ===== -->
 <dialog id="dialogo-confirmar" class="confirmacion">
     <form method="dialog">
@@ -207,6 +258,7 @@
 
 <script src="app.js"></script>
 <script src="pedidos.js"></script>
+<script src="recetas.js"></script>
 <script src="inicio.js"></script>
 <script>
 // Pone los iconos del sistema en los botones del HTML
