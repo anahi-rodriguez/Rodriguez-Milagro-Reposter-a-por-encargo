@@ -428,3 +428,14 @@ button.enlace:hover { background: var(--vino-claro); box-shadow: none; color: va
   .contenido { padding: 1.1rem; }
   .buscador-caja input { width: 100%; }
 }
+
+/* ---------- Ajuste v6.1: las 4 tarjetas siempre en una sola línea ---------- */
+.tarjetas { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .9rem; }
+.tarjeta-dato { padding: 1rem 1rem 1rem 1.15rem; gap: .75rem; }
+.tarjeta-dato .burbuja { width: 44px; height: 44px; border-radius: 13px; }
+.tarjeta-dato .burbuja svg { width: 22px; height: 22px; }
+.tarjeta-dato strong { font-size: 1.45rem; white-space: nowrap; }
+.tarjeta-dato small { display: block; line-height: 1.3; }
+@media (max-width: 1100px) { .tarjetas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.panel-cabecera h3, button.enlace { white-space: nowrap; }
+.rejilla-principal { grid-template-columns: 1.2fr 1fr; }
