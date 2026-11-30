@@ -244,4 +244,35 @@ td button.secundario:hover { background: #c6dcf3; }
 th, td { padding-left: 0.7rem; padding-right: 0.7rem; }
 td button { padding: 0.3rem 0.65rem; font-size: 0.8rem; margin-right: 0.2rem; }
 
+/* ---------- Tablas de clientes, productos e ingredientes: columnas ajustadas al contenido ---------- */
+#vista-tabla th, #vista-tabla td { width: 1%; }
+#vista-tabla th:nth-child(2), #vista-tabla td:nth-child(2) { width: auto; }
+
+/* ---------- Menú desplegable de acciones ---------- */
+.btn-mas { font-size: 1.1rem; line-height: 1; padding: 0.3rem 0.7rem; }
+.menu-acciones {
+  position: fixed; z-index: 3000; background: #fff; border-radius: 12px; padding: 0.35rem;
+  min-width: 180px; display: flex; flex-direction: column; gap: 2px;
+  box-shadow: 0 10px 30px rgba(74, 28, 43, 0.25); border: 1px solid var(--borde);
+  animation: entrar 0.12s ease;
+}
+.item-menu { background: transparent; color: var(--texto); text-align: left; padding: 0.55rem 0.8rem; border-radius: 8px; font-size: 0.9rem; }
+.item-menu:hover { background: var(--vino-claro); box-shadow: none; }
+.item-menu.exito, .item-menu.peligro { background: transparent; }
+.item-menu.exito { color: var(--verde); }
+.item-menu.exito:hover { background: var(--verde-suave); }
+.item-menu.peligro { color: var(--rojo); }
+.item-menu.peligro:hover { background: var(--rosa-suave); }
+
+/* ---------- Tarjetas de Inicio que se pueden presionar ---------- */
+.tarjeta-dato.clicable { cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; }
+.tarjeta-dato.clicable:hover { transform: translateY(-4px); box-shadow: 0 10px 26px rgba(74, 28, 43, 0.18); }
+.ver-mas { display: block; margin-top: 0.3rem; font-style: normal; font-size: 0.75rem; font-weight: 700; color: var(--vino); }
+
+/* ---------- Página de detalle ---------- */
+.volver { margin-bottom: 1rem; }
+.resumen-detalle { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.8rem; margin-bottom: 1.2rem; }
+.resumen-detalle .dato { background: #fff; box-shadow: var(--sombra); padding: 0.9rem 1.1rem; border-left: 4px solid var(--dorado); }
+.resumen-detalle .dato strong { font-size: 1.35rem; color: var(--vino-oscuro); }
+
 body[data-rol="empleado"] .solo-admin { display: none !important; }

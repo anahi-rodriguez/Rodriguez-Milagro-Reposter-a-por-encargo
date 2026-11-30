@@ -18,6 +18,7 @@ class ProductoEntrada(BaseModel):
     nombre: str = Field(min_length=1)
     tipo: Literal["pastel", "cupcake", "galleta", "postre", "otro"]
     precio_base: float = Field(gt=0)
+    dias_preparacion: int = Field(default=2, ge=1, le=30)
 
 
 class ProductoSalida(ProductoEntrada):

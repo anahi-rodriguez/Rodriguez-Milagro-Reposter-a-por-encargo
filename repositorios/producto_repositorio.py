@@ -3,7 +3,7 @@ from repositorios.repositorio_base import RepositorioBase
 
 class ProductoRepositorio(RepositorioBase):
     tabla = "productos"
-    columnas = ["nombre", "tipo", "precio_base"]
+    columnas = ["nombre", "tipo", "precio_base", "dias_preparacion"]
 
     def buscar_por_nombre(self, texto):
         return self._consultar(

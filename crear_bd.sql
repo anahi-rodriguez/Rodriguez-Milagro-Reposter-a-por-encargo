@@ -1,4 +1,4 @@
-PRAGMA foreing_key = ON;
+PRAGMA foreign_keys = ON;
 
 DROP TABLE IF EXISTS detalle_pedido;
 DROP TABLE IF EXISTS receta;
@@ -18,7 +18,7 @@ CREATE TABLE clientes(
 
 CREATE TABLE ingredientes (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
-    nombre      TEXT NOT NULL UNIQUE,  
+    nombre      TEXT NOT NULL UNIQUE,
     unidad      TEXT NOT NULL,
     existencia  REAL NOT NULL CHECK (existencia >= 0)
 );
@@ -27,7 +27,8 @@ CREATE TABLE productos (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     nombre      TEXT NOT NULL UNIQUE,
     tipo        TEXT NOT NULL CHECK (tipo IN ('pastel', 'cupcake', 'galleta', 'postre', 'otro')),
-    precio_base REAL NOT NULL CHECK (precio_base > 0)
+    precio_base REAL NOT NULL CHECK (precio_base > 0),
+    dias_preparacion INTEGER NOT NULL DEFAULT 2 CHECK (dias_preparacion BETWEEN 1 AND 30)
 );
 
 CREATE TABLE receta (
@@ -50,7 +51,7 @@ CREATE TABLE pedidos (
     total           REAL NOT NULL CHECK (total > 0),
     estado          TEXT NOT NULL DEFAULT 'pendiente'
             CHECK (estado IN ('pendiente', 'confirmado', 'en_preparacion', 'entregado', 'cancelado')),
-        FOREIGN KEY (cliente_id) REFERENCES clientes(id)
+    FOREIGN KEY (cliente_id) REFERENCES clientes(id)
 );
 
 CREATE TABLE detalle_pedido (
@@ -65,7 +66,7 @@ CREATE TABLE detalle_pedido (
 );
 
 CREATE TABLE usuarios (
-    id              INTEGER PRIMARY KEy AUTOINCREMENT,
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
     username        TEXT NOT NULL UNIQUE,
     password_hash   TEXT NOT NULL,
     rol             TEXT NOT NULL CHECK (rol IN ('admin', 'empleado')),
@@ -109,6 +110,9 @@ INSERT INTO productos (nombre, tipo, precio_base) VALUES
 ('Galletas decoradas (docena)',  'galleta', 250.00),
 ('Brownies (caja de 12)',        'postre',  280.00),
 ('Pastel de boda (3 pisos)',     'pastel', 2500.00);
+
+UPDATE productos SET dias_preparacion = 1 WHERE tipo IN ('cupcake', 'galleta');
+UPDATE productos SET dias_preparacion = 7 WHERE nombre LIKE 'Pastel de boda%';
 
 INSERT INTO receta (producto_id, ingrediente_id, cantidad) VALUES
 (1, 1, 0.5), (1, 2, 0.4), (1, 3, 4), (1, 4, 0.25), (1, 6, 0.3),

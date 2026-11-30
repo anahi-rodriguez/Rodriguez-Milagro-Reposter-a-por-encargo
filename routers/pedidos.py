@@ -9,7 +9,7 @@ from esquemas import (
     PedidoEntrada,
     PedidoSalida,
 )
-from modelos.pedido import Pedido
+from modelos.pedido import DIAS_MINIMOS_ENTREGA, Pedido
 from repositorios.cliente_repositorio import ClienteRepositorio
 from repositorios.pedido_repositorio import PedidoRepositorio
 from repositorios.producto_repositorio import ProductoRepositorio
@@ -28,12 +28,25 @@ def pedido_completo(pedido_id):
     return pedido
 
 
-def validar_reglas(pedido: Pedido):
+def dias_de_preparacion(producto_ids):
+    """Devuelve los días de preparación que exige el pedido y el producto que los exige."""
+    dias, limitante = 0, None
+    for producto_id in producto_ids:
+        producto = repo_productos.obtener_por_id(producto_id)
+        dias_producto = producto.get("dias_preparacion", DIAS_MINIMOS_ENTREGA)
+        if dias_producto > dias:
+            dias, limitante = dias_producto, producto["nombre"]
+    return (dias or DIAS_MINIMOS_ENTREGA), limitante
+
+
+def validar_reglas(pedido: Pedido, producto_limitante=None):
     if not pedido.validar_fecha_entrega():
-        raise HTTPException(
-            status_code=400,
-            detail="La fecha de entrega debe ser al menos 2 días después del pedido",
-        )
+        dias = "1 día" if pedido.dias_minimos == 1 else f"{pedido.dias_minimos} días"
+        detalle = f"La fecha de entrega debe ser al menos {dias} después del pedido"
+        detalle += f" (fecha mínima: {pedido.fecha_minima_entrega().isoformat()})"
+        if producto_limitante:
+            detalle += f". «{producto_limitante}» necesita ese tiempo de preparación"
+        raise HTTPException(status_code=400, detail=detalle)
     if not pedido.validar_anticipo():
         raise HTTPException(
             status_code=400,
@@ -74,7 +87,8 @@ def crear(datos: PedidoEntrada):
 
     hoy = date.today()
     total = Pedido.calcular_total(lineas)
-    validar_reglas(Pedido(hoy, datos.fecha_entrega, datos.anticipo, total))
+    dias, limitante = dias_de_preparacion([l["producto_id"] for l in lineas])
+    validar_reglas(Pedido(hoy, datos.fecha_entrega, datos.anticipo, total, dias), limitante)
 
     nuevo_id = repo.crear_con_detalles(
         {
@@ -101,10 +115,14 @@ def actualizar(id: int, datos: PedidoActualizar):
             status_code=400, detail="No se puede modificar un pedido entregado o cancelado"
         )
 
-    validar_reglas(Pedido(
-        date.fromisoformat(existente["fecha_pedido"]),
-        datos.fecha_entrega, datos.anticipo, existente["total"],
-    ))
+    dias, limitante = dias_de_preparacion([d["producto_id"] for d in repo.obtener_detalles(id)])
+    validar_reglas(
+        Pedido(
+            date.fromisoformat(existente["fecha_pedido"]),
+            datos.fecha_entrega, datos.anticipo, existente["total"], dias,
+        ),
+        limitante,
+    )
 
     repo.actualizar(id, {
         **existente,

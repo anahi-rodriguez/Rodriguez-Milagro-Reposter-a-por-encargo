@@ -135,3 +135,26 @@ def test_empleado_no_puede_borrar_cliente(api):
 def test_empleado_no_puede_ver_reportes(api):
     r = api.get("/reportes/ventas", headers=_cabeceras_de_empleado(api))
     assert r.status_code == 403
+
+from datetime import date, timedelta
+
+
+def _pedido_de(producto_id, dias_hasta_entrega, anticipo):
+    return {
+        "cliente_id": 1,
+        "fecha_entrega": str(date.today() + timedelta(days=dias_hasta_entrega)),
+        "direccion": "Col. Palmira, Tegucigalpa",
+        "anticipo": anticipo,
+        "detalles": [{"producto_id": producto_id, "cantidad": 1}],
+    }
+
+
+def test_pastel_de_boda_exige_7_dias_de_preparacion(api):
+    r = api.post("/pedidos/", json=_pedido_de(10, 3, 1250))
+    assert r.status_code == 400
+    assert "7 días" in r.json()["detail"]
+
+
+def test_cupcakes_se_pueden_pedir_con_1_dia(api):
+    r = api.post("/pedidos/", json=_pedido_de(6, 1, 150))
+    assert r.status_code == 201

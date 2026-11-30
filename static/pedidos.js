@@ -1,10 +1,17 @@
 // ---------- Sección de Pedidos ----------
 const ESTADOS = ["pendiente", "confirmado", "en_preparacion", "entregado", "cancelado"];
+const NOMBRES_ESTADO = {
+  pendiente: "Pendiente",
+  confirmado: "Confirmado",
+  en_preparacion: "En preparación",
+  entregado: "Entregado",
+  cancelado: "Cancelado",
+};
 let nombresClientes = {};
 let listaClientes = [];
 let catalogoProductos = [];
 
-// Crea un elemento con texto (usa textContent, así que es seguro contra scripts escritos por usuarios)
+// Crea un elemento con texto (textContent evita que se ejecute código escrito por un usuario)
 function el(etiqueta, texto = "", clase = "") {
   const nodo = document.createElement(etiqueta);
   if (texto !== "") nodo.textContent = texto;
@@ -13,15 +20,31 @@ function el(etiqueta, texto = "", clase = "") {
 }
 
 function dinero(valor) {
-  return "L " + Number(valor).toFixed(2);
+  return "L " + Number(valor).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function fechaLegible(texto) {
+  const [anio, mes, dia] = String(texto).slice(0, 10).split("-").map(Number);
+  const meses = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+  return dia + " " + meses[mes - 1] + " " + anio;
 }
 
 function fechaEnDias(dias) {
   const f = new Date();
   f.setDate(f.getDate() + dias);
-  const mes = String(f.getMonth() + 1).padStart(2, "0");
-  const dia = String(f.getDate()).padStart(2, "0");
-  return f.getFullYear() + "-" + mes + "-" + dia;
+  return f.getFullYear() + "-" + String(f.getMonth() + 1).padStart(2, "0") + "-" + String(f.getDate()).padStart(2, "0");
+}
+
+function etiquetaEstado(estado) {
+  return el("span", NOMBRES_ESTADO[estado] || estado, "estado " + estado);
+}
+
+// Un cuadrito "título + valor" para el detalle
+function dato(titulo, valor, clase = "") {
+  const caja = el("div", "", "dato " + clase);
+  caja.appendChild(el("span", titulo));
+  caja.appendChild(el("strong", valor));
+  return caja;
 }
 
 // Celda con un círculo de color con la inicial del cliente + su nombre
@@ -33,6 +56,51 @@ function celdaCliente(nombre) {
   celda.appendChild(contenedor);
   return celda;
 }
+
+// ---------- Menú desplegable de acciones (⋯) ----------
+let menuAbierto = null;
+let botonDelMenu = null;
+
+function esAdmin() {
+  return document.body.dataset.rol === "admin";
+}
+
+function cerrarMenuAcciones() {
+  if (menuAbierto) menuAbierto.remove();
+  menuAbierto = null;
+  botonDelMenu = null;
+}
+
+function abrirMenuAcciones(boton, opciones) {
+  const eraElMismo = botonDelMenu === boton;
+  cerrarMenuAcciones();
+  if (eraElMismo) return; // un segundo clic cierra el menú
+
+  const menu = el("div", "", "menu-acciones");
+  for (const opcion of opciones) {
+    const item = el("button", opcion.texto, "item-menu " + (opcion.clase || ""));
+    item.addEventListener("click", () => {
+      cerrarMenuAcciones();
+      opcion.accion();
+    });
+    menu.appendChild(item);
+  }
+  document.body.appendChild(menu);
+
+  // Se coloca justo debajo del botón (position: fixed, así la tabla no lo recorta)
+  const caja = boton.getBoundingClientRect();
+  const alto = menu.offsetHeight;
+  const arriba = caja.bottom + 4 + alto > window.innerHeight ? caja.top - alto - 4 : caja.bottom + 4;
+  menu.style.top = arriba + "px";
+  menu.style.left = Math.max(8, caja.right - menu.offsetWidth) + "px";
+  menuAbierto = menu;
+  botonDelMenu = boton;
+}
+
+document.addEventListener("click", (evento) => {
+  if (!evento.target.closest(".menu-acciones") && !evento.target.closest(".btn-mas")) cerrarMenuAcciones();
+});
+window.addEventListener("scroll", cerrarMenuAcciones, true);
 
 // ---------- Listado ----------
 async function cargarPedidos() {
@@ -54,10 +122,14 @@ function dibujarPedidos(pedidos) {
   const cuerpo = $("filas-pedidos");
   cuerpo.innerHTML = "";
 
+  const vigentes = pedidos.filter((p) => p.estado !== "cancelado");
+  const suma = vigentes.reduce((acum, p) => acum + p.total, 0);
+  $("resumen-lista").textContent = pedidos.length + " pedido(s) · Ventas (sin cancelados): " + dinero(suma);
+
   if (pedidos.length === 0) {
     const fila = el("tr");
     const celda = el("td", "No hay pedidos", "vacio");
-    celda.colSpan = 7;
+    celda.colSpan = 8;
     fila.appendChild(celda);
     cuerpo.appendChild(fila);
     return;
@@ -65,29 +137,40 @@ function dibujarPedidos(pedidos) {
 
   for (const p of pedidos) {
     const fila = el("tr");
-    fila.appendChild(el("td", p.id));
+    fila.appendChild(el("td", "#" + p.id));
     fila.appendChild(celdaCliente(nombresClientes[p.cliente_id] || "Cliente " + p.cliente_id));
-    fila.appendChild(el("td", p.fecha_entrega));
-    fila.appendChild(el("td", dinero(p.total)));
-    fila.appendChild(el("td", dinero(p.anticipo)));
+    fila.appendChild(el("td", fechaLegible(p.fecha_entrega)));
+    fila.appendChild(el("td", dinero(p.total), "dinero num"));
+    fila.appendChild(el("td", dinero(p.anticipo), "dinero num"));
+    fila.appendChild(el("td", dinero(p.total - p.anticipo), "dinero num"));
 
     const celdaEstado = el("td");
-    celdaEstado.appendChild(el("span", p.estado.replace("_", " "), "estado " + p.estado));
+    celdaEstado.appendChild(etiquetaEstado(p.estado));
     fila.appendChild(celdaEstado);
 
     const acciones = el("td");
     acciones.appendChild(crearBoton("Ver", "secundario", () => verPedido(p.id)));
+
+    // Lo demás va en un menú desplegable, así todas las filas se ven iguales
+    const opciones = [];
     if (p.estado === "pendiente") {
-      acciones.appendChild(crearBoton("Confirmar", "exito", () => confirmarPedido(p.id)));
+      opciones.push({ texto: "✔ Confirmar pedido", clase: "exito", accion: () => confirmarPedido(p.id) });
     }
-    acciones.appendChild(crearBoton("Eliminar", "peligro solo-admin", () => eliminarPedido(p.id)));
+    if (esAdmin()) {
+      opciones.push({ texto: "🗑 Eliminar", clase: "peligro", accion: () => eliminarPedido(p.id) });
+    }
+    if (opciones.length > 0) {
+      const mas = crearBoton("⋯", "secundario btn-mas", () => abrirMenuAcciones(mas, opciones));
+      mas.title = "Más acciones";
+      acciones.appendChild(mas);
+    }
     fila.appendChild(acciones);
 
     cuerpo.appendChild(fila);
   }
 }
 
-// ---------- Detalle de un pedido (con ingredientes necesarios) ----------
+// ---------- Detalle de un pedido ----------
 async function verPedido(id) {
   try {
     const [pedido, ingredientes] = await Promise.all([
@@ -98,49 +181,64 @@ async function verPedido(id) {
     const cont = $("contenido-detalle");
     cont.innerHTML = "";
 
-    cont.appendChild(el("h3", "Pedido #" + pedido.id));
-    cont.appendChild(el("p", "Cliente: " + (nombresClientes[pedido.cliente_id] || pedido.cliente_id)));
-    cont.appendChild(el("p", "Pedido: " + pedido.fecha_pedido + " · Entrega: " + pedido.fecha_entrega));
-    cont.appendChild(el("p", "Dirección: " + pedido.direccion));
-    cont.appendChild(el("p",
-      "Estado: " + pedido.estado + " · Total: " + dinero (pedido.total) +
-      " · Anticipo: " + dinero(pedido.anticipo) + " · Saldo: " + dinero(pedido.total - pedido.anticipo)));
+    // Encabezado
+    const cabecera = el("div", "", "det-cabecera");
+    cabecera.appendChild(el("h3", "Pedido #" + pedido.id));
+    cabecera.appendChild(etiquetaEstado(pedido.estado));
+    cont.appendChild(cabecera);
 
-    cont.appendChild(el("h4", "Productos"));
-    const lista = el("ul");
-    for (const d of pedido.detalles) {
-      let texto = d.cantidad + " x " + d.producto + " (" + dinero(d.precio_unitario) + ")";
-      if (d.personalizacion) texto += " - " + d.personalizacion;
-      lista.appendChild(el("li", texto));
-    }
-    cont.appendChild(lista);
+    // Datos generales
+    const info = el("div", "", "det-info");
+    info.appendChild(dato("Cliente", nombresClientes[pedido.cliente_id] || "Cliente " + pedido.cliente_id));
+    info.appendChild(dato("Fecha del pedido", fechaLegible(pedido.fecha_pedido)));
+    info.appendChild(dato("Fecha de entrega", fechaLegible(pedido.fecha_entrega)));
+    info.appendChild(dato("Dirección", pedido.direccion));
+    cont.appendChild(info);
 
+    // Dinero
+    const plata = el("div", "", "det-dinero");
+    plata.appendChild(dato("Total", dinero(pedido.total)));
+    plata.appendChild(dato("Anticipo", dinero(pedido.anticipo)));
+    plata.appendChild(dato("Saldo pendiente", dinero(pedido.total - pedido.anticipo), "saldo"));
+    cont.appendChild(plata);
+
+    // Productos
+    cont.appendChild(el("h4", "Productos del pedido"));
+    cont.appendChild(armarTabla(
+      ["Cant.", "Producto", "Precio", "Subtotal"],
+      pedido.detalles.map((d) => {
+        const producto = el("td", d.producto);
+        if (d.personalizacion) producto.appendChild(el("small", "✎ " + d.personalizacion));
+        return [
+          el("td", d.cantidad),
+          producto,
+          el("td", dinero(d.precio_unitario), "dinero num"),
+          el("td", dinero(d.precio_unitario * d.cantidad), "dinero num"),
+        ];
+      }),
+    ));
+
+    // Ingredientes
     cont.appendChild(el("h4", "Ingredientes necesarios"));
-    const tabla = el("table");
-    const cabecera = el("tr");
-    const titulos = pendiente
-      ? ["Ingrediente", "Necesario", "Existencia", "¿Alcanza?"]
-      : ["Ingrediente", "Necesario"];
-    for (const t of titulos) cabecera.appendChild(el("th", t));
-    const thead = el("thead");
-    thead.appendChild(cabecera);
-    tabla.appendChild(thead);
+    const titulos = pendiente ? ["Ingrediente", "Necesario", "En inventario", "Estado"] : ["Ingrediente", "Necesario"];
+    cont.appendChild(armarTabla(
+      titulos,
+      ingredientes.map((i) => {
+        const celdas = [el("td", i.ingrediente), el("td", i.necesario + " " + i.unidad)];
+        if (pendiente) {
+          celdas.push(el("td", i.existencia + " " + i.unidad));
+          celdas.push(el("td", i.alcanza ? "✔ Alcanza" : "✘ Falta", i.alcanza ? "ok" : "falta"));
+        }
+        return celdas;
+      }),
+    ));
 
-    const tbody = el("tbody");
-    for (const i of ingredientes) {
-      const fila = el("tr");
-      fila.appendChild(el("td", i.ingrediente));
-      fila.appendChild(el("td", i.necesario + " " + i.unidad));
-      if (pendiente) {
-        fila.appendChild(el("td", i.existencia + " " + i.unidad));
-        fila.appendChild(el("td", i.alcanza ? "Sí" : "No", i.alcanza ? "ok" : "falta"));
-      }
-      tbody.appendChild(fila);
-    }
-    tabla.appendChild(tbody);
-    cont.appendChild(tabla);
-
-    if (["confirmado", "en_preparacion", "entregado"].includes(pedido.estado)) {
+    if (pendiente) {
+      const faltan = ingredientes.some((i) => !i.alcanza);
+      cont.appendChild(el("p", faltan
+        ? "No se puede confirmar todavía: faltan ingredientes en el inventario."
+        : "Hay ingredientes suficientes para confirmar este pedido.", faltan ? "nota alerta" : "nota"));
+    } else if (["confirmado", "en_preparacion", "entregado"].includes(pedido.estado)) {
       cont.appendChild(el("p", "Estos ingredientes ya se descontaron del inventario al confirmar el pedido.", "nota"));
     }
     $("dialogo-detalle").showModal();
@@ -149,11 +247,36 @@ async function verPedido(id) {
   }
 }
 
+// Arma una tabla pequeña: encabezados (texto) y filas (listas de <td>)
+function armarTabla(titulos, filas) {
+  const envoltura = el("div", "", "tabla-mini");
+  const tabla = el("table");
+  const cabecera = el("tr");
+  for (const t of titulos) cabecera.appendChild(el("th", t));
+  const thead = el("thead");
+  thead.appendChild(cabecera);
+  tabla.appendChild(thead);
+  const tbody = el("tbody");
+  for (const celdas of filas) {
+    const fila = el("tr");
+    for (const c of celdas) fila.appendChild(c);
+    tbody.appendChild(fila);
+  }
+  tabla.appendChild(tbody);
+  envoltura.appendChild(tabla);
+  return envoltura;
+}
+
 $("btn-cerrar-detalle").addEventListener("click", () => $("dialogo-detalle").close());
 
-// ---------- Confirmar y eliminar ----------
+// ---------- Confirmar y eliminar (con ventana propia) ----------
 async function confirmarPedido(id) {
-  const seguro = confirm("¿Confirmar el pedido " + id + "? Se descontarán los ingredientes del inventario.");
+  const seguro = await confirmar({
+    titulo: "¿Confirmar el pedido #" + id + "?",
+    mensaje: "Se descontarán del inventario los ingredientes que necesita este pedido.",
+    textoSi: "Sí, confirmar",
+    icono: "✅",
+  });
   if (!seguro) return;
   try {
     await llamarApi("/pedidos/" + id + "/confirmar", { method: "PUT" });
@@ -165,7 +288,13 @@ async function confirmarPedido(id) {
 }
 
 async function eliminarPedido(id) {
-  const seguro = confirm("¿Seguro que deseas eliminar el pedido " + id + "? Esta acción no se puede deshacer.");
+  const seguro = await confirmar({
+    titulo: "¿Eliminar el pedido #" + id + "?",
+    mensaje: "Se borrará el pedido con todo su detalle. Esta acción no se puede deshacer.",
+    textoSi: "Sí, eliminar",
+    peligro: true,
+    icono: "🗑️",
+  });
   if (!seguro) return;
   try {
     const respuesta = await llamarApi("/pedidos/" + id, { method: "DELETE" });
@@ -186,7 +315,7 @@ function actualizarResumen() {
     if (producto) total += producto.precio_base * cantidad;
   }
   $("resumen-pedido").textContent =
-    "Total estimado: " + dinero(total) + " · Anticipo mínimo (50 %): " + dinero(total / 2);
+    "Total estimado: " + dinero(total) + "   ·   Anticipo mínimo (50 %): " + dinero(total / 2);
 }
 
 function agregarLinea() {
@@ -297,7 +426,7 @@ $("form-pedido").addEventListener("submit", async (evento) => {
 
 // ---------- Filtro por estado ----------
 for (const estado of ESTADOS) {
-  const opcion = el("option", estado.replace("_", " "));
+  const opcion = el("option", NOMBRES_ESTADO[estado]);
   opcion.value = estado;
   $("filtro-estado").appendChild(opcion);
 }

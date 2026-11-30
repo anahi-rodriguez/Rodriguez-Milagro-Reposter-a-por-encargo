@@ -1,7 +1,7 @@
 // ---------- Configuración de cada sección ----------
 const SECCIONES = {
+  inicio: { titulo: "Inicio", icono: "🏠" },
   clientes: {
-    inicio: { titulo: "Inicio", icono: "🏠" },
     titulo: "Clientes",
     icono: "👤",
     descripcion: "Personas que realizan encargos",
@@ -14,10 +14,11 @@ const SECCIONES = {
       { nombre: "direccion", etiqueta: "Dirección", tipo: "text" },
     ],
   },
-  productos: {
+    productos: {
     titulo: "Productos",
     icono: "🎂",
     descripcion: "Catálogo de pasteles, postres y más",
+    soloAdminEscribe: true,
     singular: "producto",
     ruta: "/productos/",
     campos: [
@@ -27,22 +28,23 @@ const SECCIONES = {
         opciones: ["pastel", "cupcake", "galleta", "postre", "otro"],
       },
       { nombre: "precio_base", etiqueta: "Precio base (L)", tipo: "number", paso: "0.01", requerido: true },
+      { nombre: "dias_preparacion", etiqueta: "Días de preparación", tipo: "number", paso: "1", requerido: true },
     ],
   },
   ingredientes: {
     titulo: "Ingredientes",
     icono: "🥚",
     descripcion: "Inventario de insumos disponibles",
+    soloAdminEscribe: true,
     singular: "ingrediente",
     ruta: "/ingredientes/",
     campos: [
       { nombre: "nombre", etiqueta: "Nombre", tipo: "text", requerido: true },
-      { nombre: "unidad", etiqueta: "Unidad (kg, litro, unidad...)", tipo: "text", requerido: true },
+      { nombre: "unidad", etiqueta: "Unidad", tipo: "text", requerido: true },
       { nombre: "existencia", etiqueta: "Existencia", tipo: "number", paso: "any", requerido: true },
     ],
   },
   pedidos: { titulo: "Pedidos", icono: "📦", personalizada: true },
-  soloAdminEscribe: true,
 };
 
 // ---------- Estado ----------
@@ -79,6 +81,17 @@ function confirmar({ titulo, mensaje, textoSi = "Aceptar", peligro = false, icon
     ventana.addEventListener("close", () => resolver(ventana.returnValue === "si"), { once: true });
     ventana.showModal();
   });
+}
+
+// Lee el rol que viene dentro del token. Es solo para mostrar u ocultar botones:
+// la seguridad real la hace el servidor.
+function leerRol() {
+  try {
+    const carga = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    return JSON.parse(atob(carga)).rol;
+  } catch {
+    return null;
+  }
 }
 
 // ---------- Comunicación con la API ----------
@@ -157,7 +170,7 @@ function dibujarMenu() {
 
 function cambiarSeccion(clave) {
   seccion = clave;
-  for (const vista of ["vista-tabla", "vista-pedidos", "vista-inicio"]) $(vista).classList.add("oculto");
+  for (const vista of ["vista-tabla", "vista-pedidos", "vista-inicio", "vista-detalle"]) $(vista).classList.add("oculto");
   dibujarMenu();
 
   if (clave === "inicio") {
@@ -206,11 +219,16 @@ function crearBoton(texto, clase, accion) {
 
 function dibujarTabla() {
   const config = SECCIONES[seccion];
+  // Si el empleado no puede editar ni borrar en esta sección, no mostramos la columna Acciones
+  const conAcciones = !(config.soloAdminEscribe && document.body.dataset.rol === "empleado");
+
+  const titulos = ["ID", ...config.campos.map((c) => c.etiqueta)];
+  if (conAcciones) titulos.push("Acciones");
 
   const encabezado = $("encabezado");
   encabezado.innerHTML = "";
   const filaTitulos = document.createElement("tr");
-  for (const nombre of ["ID", ...config.campos.map((c) => c.etiqueta), "Acciones"]) {
+  for (const nombre of titulos) {
     const th = document.createElement("th");
     th.textContent = nombre;
     filaTitulos.appendChild(th);
@@ -223,7 +241,7 @@ function dibujarTabla() {
   if (registros.length === 0) {
     const fila = document.createElement("tr");
     const celda = document.createElement("td");
-    celda.colSpan = config.campos.length + 2;
+    celda.colSpan = titulos.length;
     celda.textContent = "No hay registros";
     celda.className = "vacio";
     fila.appendChild(celda);
@@ -237,10 +255,12 @@ function dibujarTabla() {
     for (const campo of config.campos) {
       agregarCelda(fila, registro[campo.nombre] ?? "");
     }
-    const acciones = document.createElement("td");
-    acciones.appendChild(crearBoton("Editar", config.soloAdminEscribe ? "secundario solo-admin" : "secundario", () => abrirFormulario(registro)));
-acciones.appendChild(crearBoton("Eliminar", "peligro solo-admin", () => eliminar(registro.id)));
-    fila.appendChild(acciones);
+    if (conAcciones) {
+      const acciones = document.createElement("td");
+      acciones.appendChild(crearBoton("Editar", config.soloAdminEscribe ? "secundario solo-admin" : "secundario", () => abrirFormulario(registro)));
+      acciones.appendChild(crearBoton("Eliminar", "peligro solo-admin", () => eliminar(registro.id)));
+      fila.appendChild(acciones);
+    }
     cuerpo.appendChild(fila);
   }
 }
@@ -343,14 +363,3 @@ window.addEventListener("load", () => {
   if (token) mostrarApp();
   else mostrarLogin();
 });
-
-// Lee el rol que viene dentro del token. Es solo para mostrar u ocultar botones:
-// la seguridad real la hace el servidor.
-function leerRol() {
-  try {
-    const carga = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-    return JSON.parse(atob(carga)).rol;
-  } catch {
-    return null;
-  }
-}
