@@ -1,17 +1,29 @@
 import os
 from datetime import datetime, timedelta, timezone
-from fastapi import Depends, HTTPException, Request
 
 import bcrypt
 import jwt
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Request
 from fastapi.security import OAuth2PasswordBearer
 
 from repositorios.usuario_repositorio import UsuarioRepositorio
 
-CLAVE_SECRETA = os.getenv(
-    "CLAVE_SECRETA", "clave-secreta-de-desarrollo-cambiar-antes-de-entregar-0123"
-)
+
+def cargar_clave_secreta() -> str:
+    clave = os.getenv("CLAVE_SECRETA")
+    if not clave or not clave.strip():
+        raise RuntimeError(
+            "Falta CLAVE_SECRETA. Configura una clave segura antes de iniciar."
+        )
+    if len(clave.encode("utf-8")) < 32:
+        raise RuntimeError(
+            "CLAVE_SECRETA debe tener al menos 32 bytes para HS256."
+        )
+    return clave
+
+
+# El servicio falla al importar si no hay una clave configurada y suficiente.
+CLAVE_SECRETA = cargar_clave_secreta()
 ALGORITMO = "HS256"
 MINUTOS_EXPIRACION = 60
 
@@ -36,7 +48,7 @@ def crear_token(username: str, rol: str) -> str:
 def obtener_usuario_actual(token: str = Depends(esquema_oauth)):
     error = HTTPException(
         status_code=401,
-        detail="Token inválido o expirado",
+        detail="Token invalido o expirado",
         headers={"WWW-Authenticate": "Bearer"},
     )
     try:
@@ -49,27 +61,40 @@ def obtener_usuario_actual(token: str = Depends(esquema_oauth)):
         raise error
     return usuario
 
-# ---------- Control de acceso por rol (RBAC) ----------
+
 def _prohibido():
-    return HTTPException(status_code=403, detail="No tienes permiso para realizar esta acción")
+    return HTTPException(status_code=403, detail="No tienes permiso para esta accion")
 
 
 def solo_admin(usuario=Depends(obtener_usuario_actual)):
-    """Todo el router es solo para administradores."""
     if usuario["rol"] != "admin":
         raise _prohibido()
     return usuario
 
 
+def solo_personal(usuario=Depends(obtener_usuario_actual)):
+    if usuario["rol"] not in ("admin", "empleado"):
+        raise _prohibido()
+    return usuario
+
+
+def solo_cliente(usuario=Depends(obtener_usuario_actual)):
+    if usuario["rol"] != "cliente":
+        raise _prohibido()
+    return usuario
+
+
 def admin_para_escribir(request: Request, usuario=Depends(obtener_usuario_actual)):
-    """Cualquier usuario puede consultar (GET); solo el admin crea, edita o borra."""
+    if usuario["rol"] == "cliente":
+        raise _prohibido()
     if request.method != "GET" and usuario["rol"] != "admin":
         raise _prohibido()
     return usuario
 
 
 def admin_para_borrar(request: Request, usuario=Depends(obtener_usuario_actual)):
-    """El empleado puede consultar, crear y editar; solo el admin borra."""
+    if usuario["rol"] == "cliente":
+        raise _prohibido()
     if request.method == "DELETE" and usuario["rol"] != "admin":
         raise _prohibido()
     return usuario

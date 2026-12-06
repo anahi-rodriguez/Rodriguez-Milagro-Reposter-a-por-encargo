@@ -77,6 +77,7 @@ const SECCIONES = {
 
 // ---------- Estado ----------
 let token = sessionStorage.getItem("token");
+let rolActual = null;
 let seccion = "clientes";
 let catalogoIngredientes = [];
 let registros = [];
@@ -126,7 +127,7 @@ function leerToken() {
 }
 
 function leerRol() {
-  return leerToken().rol || null;
+  return rolActual;
 }
 
 // ---------- Comunicación con la API ----------
@@ -158,20 +159,24 @@ function mostrarLogin() {
   $("pantalla-app").classList.add("oculto");
 }
 
-function mostrarApp() {
+function mostrarApp(usuarioAutorizado) {
+  if (!usuarioAutorizado || !["admin", "empleado"].includes(usuarioAutorizado.rol)) {
+    throw new Error("El panel esta disponible solo para cuentas del personal.");
+  }
+  rolActual = usuarioAutorizado.rol;
   $("pantalla-login").classList.add("oculto");
   $("pantalla-app").classList.remove("oculto");
-  const rol = leerRol() || "empleado";
-  const usuario = leerToken().sub || "Usuario";
+  const rol = usuarioAutorizado.rol;
+  const nombreUsuario = usuarioAutorizado.username || "Usuario";
   document.body.dataset.rol = rol;
-  $("usuario-nombre").textContent = usuario;
+  $("usuario-nombre").textContent = nombreUsuario;
   $("usuario-rol").textContent = rol === "admin" ? "Administrador" : "Empleado";
-  $("usuario-avatar").textContent = usuario.charAt(0).toUpperCase();
+  $("usuario-avatar").textContent = nombreUsuario.charAt(0).toUpperCase();
   cambiarSeccion("inicio");
 }
-
 function cerrarSesion() {
   token = null;
+  rolActual = null;
   sessionStorage.removeItem("token");
   mostrarLogin();
 }
@@ -185,14 +190,25 @@ $("form-login").addEventListener("submit", async (evento) => {
     });
     const datos = await llamarApi("/auth/login", { method: "POST", body: cuerpo });
     token = datos.access_token;
+    const usuario = await llamarApi("/auth/me");
+    if (!usuario || !["admin", "empleado"].includes(usuario.rol)) {
+      token = null;
+      sessionStorage.removeItem("token");
+      mostrarLogin();
+      throw new Error("El panel esta disponible solo para cuentas del personal.");
+    }
     sessionStorage.setItem("token", token);
     $("login-clave").value = "";
-    mostrarApp();
+    mostrarApp(usuario);
   } catch (error) {
+    token = null;
+    rolActual = null;
+    sessionStorage.removeItem("token");
+    $("login-clave").value = "";
+    mostrarLogin();
     mostrarMensaje(error.message, "error");
   }
 });
-
 $("btn-salir").addEventListener("click", cerrarSesion);
 
 // ---------- Menú y listado ----------
@@ -455,7 +471,19 @@ async function eliminar(id) {
 }
 
 // ---------- Inicio ----------
-window.addEventListener("load", () => {
-  if (token) mostrarApp();
-  else mostrarLogin();
+window.addEventListener("load", async () => {
+  if (!token) {
+    mostrarLogin();
+    return;
+  }
+  try {
+    const usuario = await llamarApi("/auth/me");
+    if (!usuario || !["admin", "empleado"].includes(usuario.rol)) {
+      throw new Error("El panel esta disponible solo para cuentas del personal.");
+    }
+    mostrarApp(usuario);
+  } catch (error) {
+    cerrarSesion();
+    mostrarMensaje(error.message, "error");
+  }
 });

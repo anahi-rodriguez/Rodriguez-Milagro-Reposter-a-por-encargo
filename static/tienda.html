@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Conoce el catálogo de Dulce Encargo y sus productos de repostería por encargo.">
+  <title>Catálogo | Dulce Encargo</title>
+  <link rel="stylesheet" href="/app/tienda.css">
+  <script src="/app/tienda.js" defer></script>
+  <script src="/app/tienda-auth.js" defer></script>
+</head>
+<body>
+  <header class="barra">
+    <a class="marca" href="/tienda" aria-label="Dulce Encargo, inicio">
+      <span class="marca-icono" aria-hidden="true">✿</span>
+      <span><strong>Dulce Encargo</strong><small>Repostería hecha con cariño</small></span>
+    </a>
+    <div class="acciones-encabezado">
+      <div id="acciones-visitante" class="acciones-cuenta acciones-visitante">
+        <button id="abrir-login" class="boton-secundario" type="button">Iniciar sesión</button>
+        <button id="abrir-registro" class="boton-detalle" type="button">Crear cuenta</button>
+      </div>
+      <div id="acciones-cliente" class="acciones-cuenta" hidden>
+        <button id="abrir-mis-pedidos" class="boton-secundario" type="button">Mis pedidos</button>
+        <button id="abrir-perfil" class="boton-secundario" type="button">Mi perfil</button>
+        <span id="nombre-cliente" class="nombre-cliente"></span>
+        <button id="cerrar-sesion-cliente" class="boton-secundario" type="button">Cerrar sesión</button>
+      </div>
+      <button id="abrir-carrito" class="boton-carrito" type="button" aria-haspopup="dialog" aria-controls="dialogo-carrito">
+        <span aria-hidden="true">🛒</span> Carrito <span id="contador-carrito" class="contador-carrito">0</span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <section class="presentacion">
+      <p class="ceja">HECHO PARA COMPARTIR</p>
+      <h1>Un detalle dulce para cada ocasión</h1>
+      <p>Explora nuestros productos y consulta sus precios y tiempos de preparación.</p>
+    </section>
+
+    <section class="catalogo" aria-labelledby="titulo-catalogo">
+      <div class="catalogo-cabecera">
+        <div>
+          <p class="ceja">NUESTRO CATÁLOGO</p>
+          <h2 id="titulo-catalogo">Encuentra tu favorito</h2>
+        </div>
+        <label class="busqueda">
+          <span class="solo-lector">Buscar productos</span>
+          <input id="busqueda" type="search" placeholder="Buscar un producto…" autocomplete="off">
+        </label>
+      </div>
+      <p id="estado-catalogo" class="estado" role="status" aria-live="polite">Cargando catálogo…</p>
+      <p id="aviso-tienda" class="aviso-tienda" role="status" aria-live="polite"></p>
+      <div id="productos" class="productos" aria-busy="true"></div>
+    </section>
+  </main>
+
+  <footer>
+    <strong>Dulce Encargo</strong>
+    <span>Repostería por encargo</span>
+  </footer>
+
+  <dialog id="dialogo-producto" aria-labelledby="detalle-nombre">
+    <button id="cerrar-detalle" class="cerrar" type="button" aria-label="Cerrar detalle">×</button>
+    <div class="detalle-ilustracion" aria-hidden="true">🍰</div>
+    <p id="detalle-tipo" class="etiqueta"></p>
+    <h2 id="detalle-nombre"></h2>
+    <p id="detalle-precio" class="precio"></p>
+    <p id="detalle-preparacion" class="preparacion"></p>
+    <button id="detalle-agregar" class="boton-detalle boton-agregar" type="button">Agregar al carrito</button>
+    <p class="nota-detalle">Producto elaborado por encargo. Consulta disponibilidad antes de realizar tu pedido.</p>
+  </dialog>
+
+  <dialog id="dialogo-carrito" class="dialogo-carrito" aria-labelledby="titulo-carrito">
+    <div class="carrito-cabecera">
+      <div><p class="ceja">TU SELECCIÓN</p><h2 id="titulo-carrito">Tu carrito</h2></div>
+      <button id="cerrar-carrito" class="cerrar" type="button" aria-label="Cerrar carrito">×</button>
+    </div>
+    <p id="aviso-carrito" class="aviso-carrito" role="status" aria-live="polite"></p>
+    <p id="carrito-vacio" class="vacio">Tu carrito está vacío. Agrega un producto del catálogo para comenzar.</p>
+    <div id="lineas-carrito" class="lineas-carrito"></div>
+    <div class="totales-carrito">
+      <p><span>Subtotal</span><strong id="subtotal-carrito">L 0.00</strong></p>
+      <p class="total-final"><span>Total</span><strong id="total-carrito">L 0.00</strong></p>
+      <small>El total se calcula con los precios actuales del catálogo. No incluye cargos adicionales.</small>
+    </div>
+    <div class="acciones-carrito">
+      <button id="vaciar-carrito" class="boton-secundario" type="button">Vaciar carrito</button>
+      <button id="continuar-compra" class="boton-continuar" type="button">Continuar al proceso de compra</button>
+    </div>
+  </dialog>
+
+  <dialog id="dialogo-confirmar-pedido" class="dialogo-pedido" aria-labelledby="titulo-confirmar-pedido">
+  <button id="cerrar-confirmar-pedido" class="cerrar" type="button" aria-label="Cerrar">×</button>
+
+  <div class="pedido-cabecera">
+    <p class="ceja">DULCE ENCARGO · PEDIDOS</p>
+    <h2 id="titulo-confirmar-pedido">Finaliza tu pedido</h2>
+    <p class="pedido-descripcion">Revisa tu compra y completa los datos para coordinar tu entrega.</p>
+  </div>
+
+  <p id="mensaje-pedido" class="mensaje-pedido" role="status" aria-live="polite"></p>
+
+  <section class="pedido-seccion">
+    <div class="pedido-titulo-seccion">
+      <span class="pedido-numero">01</span>
+      <div>
+        <h3>Resumen de tu compra</h3>
+        <p>Estos son los productos que seleccionaste.</p>
+      </div>
+    </div>
+
+    <div id="resumen-confirmacion" class="resumen-confirmacion"></div>
+
+    <div class="pedido-totales">
+      <div class="pedido-total-fila">
+        <span>Total estimado</span>
+        <strong id="estimado-total">L 0.00</strong>
+      </div>
+      <div class="pedido-total-fila pedido-anticipo-fila">
+        <span>Anticipo mínimo estimado (50 %)</span>
+        <strong id="estimado-anticipo">L 0.00</strong>
+      </div>
+    </div>
+  </section>
+
+  <section class="pedido-seccion pedido-entrega-seccion">
+    <div class="pedido-titulo-seccion">
+      <span class="pedido-numero">02</span>
+      <div>
+        <h3>Datos de entrega</h3>
+        <p>Cuéntanos dónde y cuándo deseas recibir tu pedido.</p>
+      </div>
+    </div>
+
+    <form id="form-confirmar-pedido" class="form-pedido-limpio">
+      <label class="campo-pedido">
+        <span>Fecha de entrega</span>
+        <input id="fecha-entrega-pedido" name="fecha_entrega" type="date" required>
+      </label>
+
+      <label class="campo-pedido">
+        <span>Dirección de entrega</span>
+        <input name="direccion" type="text" maxlength="300" autocomplete="street-address" placeholder="Ej. Colonia, calle, número de casa..." required>
+      </label>
+
+      <label class="campo-pedido">
+        <span>Anticipo propuesto (L)</span>
+        <input name="anticipo" type="number" min="0" step="0.01" placeholder="Ingresa el monto" required>
+      </label>
+
+      <div class="nota-pedido">
+        <strong>¡Gracias por elegirnos!</strong>
+        <p>Recibiremos tu pedido y nuestro equipo revisará los detalles para confirmar su preparación y entrega.</p>
+      </div>
+
+      <button id="enviar-pedido" class="boton-continuar" type="submit">Confirmar mi pedido</button>
+    </form>
+  </section>
+
+  <button id="ver-pedidos-tras-confirmar" class="boton-secundario" type="button" hidden>Ver mis pedidos</button>
+</dialog>
+
+  <dialog id="dialogo-mis-pedidos" class="dialogo-pedido" aria-labelledby="titulo-mis-pedidos">
+    <button id="cerrar-mis-pedidos" class="cerrar" type="button" aria-label="Cerrar">×</button>
+    <p class="ceja">TU HISTORIAL</p>
+    <h2 id="titulo-mis-pedidos">Mis pedidos</h2>
+    <p id="estado-mis-pedidos" class="mensaje-pedido" role="status" aria-live="polite"></p>
+    <div id="lista-mis-pedidos" class="lista-mis-pedidos"></div>
+  </dialog>
+
+  <dialog id="dialogo-cuenta" class="dialogo-cuenta" aria-labelledby="titulo-cuenta">
+    <button id="cerrar-cuenta" class="cerrar" type="button" aria-label="Cerrar">×</button>
+    <section id="vista-login-cuenta" class="vista-cuenta">
+      <p class="ceja">BIENVENIDO A DULCE ENCARGO</p>
+      <h2 id="titulo-cuenta">Iniciar sesión</h2>
+      <p id="mensaje-login" class="mensaje-cuenta" role="status" aria-live="polite"></p>
+      <form id="form-login-cliente">
+        <label>Usuario
+          <input name="username" type="text" autocomplete="username" maxlength="100" required>
+        </label>
+        <label>Contraseña
+          <input name="password" type="password" autocomplete="current-password" required>
+        </label>
+        <button class="boton-continuar" type="submit">Iniciar sesión</button>
+      </form>
+      <p class="alternar-cuenta">¿Aún no tienes cuenta?
+        <button id="ir-registro" class="boton-texto" type="button">Regístrate</button>
+      </p>
+    </section>
+
+    <section id="vista-registro-cuenta" class="vista-cuenta" hidden>
+      <p class="ceja">CREA TU CUENTA</p>
+      <h2>Registro de cliente</h2>
+      <p id="mensaje-registro" class="mensaje-cuenta" role="status" aria-live="polite"></p>
+      <form id="form-registro-cliente">
+        <label>Nombre completo
+          <input name="nombre" type="text" maxlength="120" autocomplete="name" required>
+        </label>
+        <label>Teléfono
+          <input name="telefono" type="tel" maxlength="32" autocomplete="tel" required>
+        </label>
+        <label>Correo electrónico
+          <input name="correo" type="email" maxlength="254" autocomplete="email" required>
+        </label>
+        <label>Dirección
+          <input name="direccion" type="text" maxlength="300" autocomplete="street-address" required>
+        </label>
+        <label>Usuario
+          <input name="username" type="text" maxlength="100" autocomplete="username" required>
+        </label>
+        <label>Contraseña
+          <input name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required>
+        </label>
+        <label>Confirmar contraseña
+          <input name="confirmar_password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required>
+        </label>
+        <button class="boton-continuar" type="submit">Crear cuenta</button>
+      </form>
+      <p class="alternar-cuenta">¿Ya tienes cuenta?
+        <button id="ir-login" class="boton-texto" type="button">Inicia sesión</button>
+      </p>
+    </section>
+
+    <section id="vista-perfil-cuenta" class="vista-cuenta" hidden>
+      <p class="ceja">TU CUENTA</p>
+      <h2>Mi perfil</h2>
+      <p id="mensaje-perfil" class="mensaje-cuenta" role="status" aria-live="polite"></p>
+      <form id="form-perfil-cliente">
+        <label>Nombre completo
+          <input name="nombre" type="text" maxlength="120" autocomplete="name" required>
+        </label>
+        <label>Teléfono
+          <input name="telefono" type="tel" maxlength="32" autocomplete="tel" required>
+        </label>
+        <label>Correo electrónico
+          <input name="correo" type="email" maxlength="254" autocomplete="email">
+        </label>
+        <label>Dirección
+          <input name="direccion" type="text" maxlength="300" autocomplete="street-address">
+        </label>
+        <button class="boton-continuar" type="submit">Guardar cambios</button>
+      </form>
+    </section>
+  </dialog>
+</body>
+</html>

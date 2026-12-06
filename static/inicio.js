@@ -50,7 +50,7 @@ async function cargarInicio() {
 
     const tarjetas = $("tarjetas");
     tarjetas.innerHTML = "";
-    tarjetas.appendChild(tarjeta("ventas", "Ventas totales", dinero(ventas), validos.length + " pedidos válidos", "rosa", () => abrirDetalle("ventas")));
+    tarjetas.appendChild(tarjeta("ventas", "Total de pedidos no cancelados", dinero(ventas), validos.length + " pedidos válidos", "rosa", () => abrirDetalle("ventas")));
     tarjetas.appendChild(tarjeta("activos", "Pedidos activos", activos.length, "Pendientes, confirmados y en preparación", "ambar", () => abrirDetalle("activos")));
     tarjetas.appendChild(tarjeta("cobrar", "Saldo por cobrar", dinero(porCobrar), "De los pedidos activos", "azul", () => abrirDetalle("cobrar")));
     tarjetas.appendChild(tarjeta("clientes", "Clientes", clientes.length, "Registrados en el sistema", "verde", () => abrirDetalle("clientes")));
@@ -176,11 +176,11 @@ function abrirDetalle(tipo) {
   if (tipo === "ventas") {
     const total = suma(validos, (p) => p.total);
     const anticipos = suma(validos, (p) => p.anticipo);
-    titulo = "Ventas totales";
+    titulo = "Total de pedidos no cancelados";
     subtitulo = "Todos los pedidos que no están cancelados";
     resumen = [
-      ["Ventas totales", dinero(total)],
-      ["Anticipos recibidos", dinero(anticipos)],
+      ["Total de pedidos no cancelados", dinero(total)],
+      ["Anticipos registrados", dinero(anticipos)],
       ["Saldo pendiente", dinero(total - anticipos)],
       ["Pedidos válidos", validos.length],
     ];
@@ -206,7 +206,7 @@ function abrirDetalle(tipo) {
     resumen = [
       ["Saldo por cobrar", dinero(suma(conSaldo, (p) => p.total - p.anticipo))],
       ["Pedidos con saldo", conSaldo.length],
-      ["Anticipos ya recibidos", dinero(suma(activos, (p) => p.anticipo))],
+      ["Anticipos registrados", dinero(suma(activos, (p) => p.anticipo))],
     ];
     columnas = ["ID", "Cliente", "Entrega", "Total", "Anticipo", "Saldo", "Estado"];
     filas = conSaldo.map((p) => [
@@ -220,14 +220,19 @@ function abrirDetalle(tipo) {
       return { cliente: c, cantidad: suyos.length, comprado: suma(suyos.filter((p) => p.estado !== "cancelado"), (p) => p.total) };
     }).sort((a, b) => b.comprado - a.comprado);
     const conPedidos = resumenClientes.filter((r) => r.cantidad > 0).length;
+    const mayorTotal = resumenClientes.length ? resumenClientes[0].comprado : 0;
+    const mejoresClientes = resumenClientes
+      .filter((r) => r.comprado > 0 && Math.round(r.comprado * 100) === Math.round(mayorTotal * 100))
+      .map((r) => r.cliente.nombre);
+    const textoMejoresClientes = mejoresClientes.length ? mejoresClientes.join(" y ") : "-";
     titulo = "Clientes";
-    subtitulo = "Clientes registrados y cuánto han comprado";
+    subtitulo = "Clientes registrados y sus pedidos no cancelados";
     resumen = [
       ["Clientes registrados", clientes.length],
-      ["Con pedidos", conPedidos],
-      ["Mejor cliente", resumenClientes.length ? resumenClientes[0].cliente.nombre : "-"],
+      ["Clientes con pedidos registrados", conPedidos],
+      ["Clientes con mayor total de pedidos", textoMejoresClientes],
     ];
-    columnas = ["Cliente", "Teléfono", "Pedidos", "Total comprado"];
+    columnas = ["Cliente", "Teléfono", "Pedidos", "Total de pedidos no cancelados"];
     filas = resumenClientes.map((r) => [
       celdaCliente(r.cliente.nombre), el("td", r.cliente.telefono), el("td", r.cantidad),
       el("td", dinero(r.comprado), "dinero num"),
@@ -245,7 +250,7 @@ function abrirDetalle(tipo) {
   cabecera.innerHTML = "";
   const filaTitulos = el("tr");
   for (const nombre of columnas) {
-    filaTitulos.appendChild(el("th", nombre, ["Total", "Anticipo", "Saldo", "Total comprado"].includes(nombre) ? "num" : ""));
+    filaTitulos.appendChild(el("th", nombre, ["Total", "Anticipo", "Saldo", "Total de pedidos no cancelados"].includes(nombre) ? "num" : ""));
   }
   cabecera.appendChild(filaTitulos);
 

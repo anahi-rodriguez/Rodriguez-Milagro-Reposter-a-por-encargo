@@ -48,6 +48,20 @@ class PedidoRepositorio(RepositorioBase):
     def listar_por_estado(self, estado):
         return self._consultar("SELECT * FROM pedidos WHERE estado = ?", (estado,))
 
+    def listar_por_cliente(self, cliente_id):
+        return self._consultar(
+            """SELECT * FROM pedidos WHERE cliente_id = ?
+               ORDER BY fecha_pedido DESC, id DESC""",
+            (cliente_id,),
+        )
+
+    def obtener_por_cliente(self, pedido_id, cliente_id):
+        filas = self._consultar(
+            "SELECT * FROM pedidos WHERE id = ? AND cliente_id = ?",
+            (pedido_id, cliente_id),
+        )
+        return filas[0] if filas else None
+
     def eliminar_con_detalles(self, pedido_id):
         conexion = obtener_conexion()
         try:
