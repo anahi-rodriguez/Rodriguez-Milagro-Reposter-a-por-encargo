@@ -10,3 +10,6 @@ __pycache__/
 respaldos/
 *.bak
 .vscode/
+
+*.db
+.env
