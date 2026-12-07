@@ -252,6 +252,11 @@ function cambiarSeccion(clave) {
   for (const vista of ["vista-tabla", "vista-pedidos", "vista-inicio", "vista-detalle", "vista-recetas"]) $(vista).classList.add("oculto");
   dibujarMenu();
 
+  if (clave !== "inicio" && temporizadorAvisos) {
+  clearInterval(temporizadorAvisos);
+  temporizadorAvisos = null;
+}
+
   if (clave === "inicio") {
     $("vista-inicio").classList.remove("oculto");
     cargarInicio();

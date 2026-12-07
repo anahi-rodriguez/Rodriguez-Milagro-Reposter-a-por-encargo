@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 
 from fastapi import APIRouter, HTTPException
 
@@ -25,6 +25,19 @@ gestor = GestorInventario(repo)
 def pedido_completo(pedido_id):
     pedido = repo.obtener_por_id(pedido_id)
     pedido["detalles"] = repo.obtener_detalles(pedido_id)
+
+    dias, _ = dias_de_preparacion(
+        [detalle["producto_id"] for detalle in pedido["detalles"]]
+    )
+
+    fecha_entrega = date.fromisoformat(
+        str(pedido["fecha_entrega"])[:10]
+    )
+
+    pedido["fecha_inicio_preparacion"] = (
+        fecha_entrega - timedelta(days=dias)
+    ).isoformat()
+
     return pedido
 
 
@@ -38,6 +51,22 @@ def dias_de_preparacion(producto_ids):
             dias, limitante = dias_producto, producto["nombre"]
     return (dias or DIAS_MINIMOS_ENTREGA), limitante
 
+def agregar_fecha_inicio_preparacion(pedido):
+    detalles = repo.obtener_detalles(pedido["id"])
+
+    dias, _ = dias_de_preparacion(
+        [detalle["producto_id"] for detalle in detalles]
+    )
+
+    fecha_entrega = date.fromisoformat(
+        str(pedido["fecha_entrega"])[:10]
+    )
+
+    fecha_inicio = fecha_entrega - timedelta(days=dias)
+
+    pedido["fecha_inicio_preparacion"] = fecha_inicio.isoformat()
+
+    return pedido
 
 def validar_reglas(pedido: Pedido, producto_limitante=None):
     if not pedido.validar_fecha_entrega():
@@ -57,8 +86,14 @@ def validar_reglas(pedido: Pedido, producto_limitante=None):
 @router.get("/", response_model=list[PedidoSalida])
 def listar(estado: str | None = None):
     if estado:
-        return repo.listar_por_estado(estado)
-    return repo.obtener_todos()
+        pedidos = repo.listar_por_estado(estado)
+    else:
+        pedidos = repo.obtener_todos()
+
+    return [
+        agregar_fecha_inicio_preparacion(pedido)
+        for pedido in pedidos
+    ]
 
 
 @router.get("/{id}", response_model=PedidoDetalleSalida)

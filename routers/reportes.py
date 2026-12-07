@@ -24,8 +24,11 @@ def reporte_ventas():
 def exportar_pedidos_csv():
     filas = repo_pedidos.pedidos_con_cliente()
     contenido = generar_csv(filas, COLUMNAS_PEDIDOS)
+
     return Response(
         content="\ufeff" + contenido,
         media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": "attachment; filename=pedidos.csv"},
+        headers={
+            "Content-Disposition": "attachment; filename=pedidos.csv"
+        },
     )

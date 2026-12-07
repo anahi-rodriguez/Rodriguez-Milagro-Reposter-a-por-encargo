@@ -3,11 +3,13 @@ from datetime import datetime, timedelta, timezone
 
 import bcrypt
 import jwt
+from dotenv import load_dotenv
 from fastapi import Depends, HTTPException, Request
 from fastapi.security import OAuth2PasswordBearer
 
 from repositorios.usuario_repositorio import UsuarioRepositorio
 
+load_dotenv()
 
 def cargar_clave_secreta() -> str:
     clave = os.getenv("CLAVE_SECRETA")

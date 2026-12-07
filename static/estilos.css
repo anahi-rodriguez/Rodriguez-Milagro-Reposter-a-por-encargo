@@ -442,3 +442,31 @@ button.enlace:hover { background: var(--vino-claro); box-shadow: none; color: va
 
 #receta-producto { width: 260px; }
 #dialogo-editar-pedido .subtitulo { margin: 0 0 .6rem; }
+
+/* Aviso de pedidos pendientes de revisión */
+.aviso-pedidos {
+  margin: 1rem 0;
+  padding: 1rem 1.2rem;
+  border: 1px solid #e8c98f;
+  border-radius: 12px;
+  background: #fff8e9;
+  color: var(--tinta);
+  font-weight: 600;
+}
+
+.aviso-pedidos button {
+  margin-left: 0.7rem;
+  background: var(--vino);
+  color: white;
+}
+
+/* Alinear encabezados y datos de la tabla de pedidos */
+#vista-pedidos table th,
+#vista-pedidos table td {
+    text-align: center;
+}
+
+/* Centrar el avatar junto al nombre del cliente */
+#vista-pedidos .cliente {
+    justify-content: center;
+}

@@ -168,6 +168,7 @@ class PedidoSalida(BaseModel):
     cliente_id: int
     fecha_pedido: date
     fecha_entrega: date
+    fecha_inicio_preparacion: date
     direccion: str
     anticipo: float
     total: float

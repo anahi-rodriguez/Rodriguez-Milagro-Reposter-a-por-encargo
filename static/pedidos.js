@@ -129,7 +129,7 @@ function dibujarPedidos(pedidos) {
   if (pedidos.length === 0) {
     const fila = el("tr");
     const celda = el("td", "No hay pedidos", "vacio");
-    celda.colSpan = 8;
+    celda.colSpan = 9;
     fila.appendChild(celda);
     cuerpo.appendChild(fila);
     return;
@@ -140,6 +140,7 @@ function dibujarPedidos(pedidos) {
     fila.appendChild(el("td", "#" + p.id));
     fila.appendChild(celdaCliente(nombresClientes[p.cliente_id] || "Cliente " + p.cliente_id));
     fila.appendChild(el("td", fechaLegible(p.fecha_entrega)));
+    fila.appendChild(el("td", fechaLegible(p.fecha_inicio_preparacion), "fecha-preparacion"));
     fila.appendChild(el("td", dinero(p.total), "dinero num"));
     fila.appendChild(el("td", dinero(p.anticipo), "dinero num"));
     fila.appendChild(el("td", dinero(p.total - p.anticipo), "dinero num"));
@@ -202,6 +203,7 @@ async function verPedido(id) {
     info.appendChild(dato("Cliente", nombresClientes[pedido.cliente_id] || "Cliente " + pedido.cliente_id));
     info.appendChild(dato("Fecha del pedido", fechaLegible(pedido.fecha_pedido)));
     info.appendChild(dato("Fecha de entrega", fechaLegible(pedido.fecha_entrega)));
+    info.appendChild(dato("Inicio recomendado", fechaLegible(pedido.fecha_inicio_preparacion)));
     info.appendChild(dato("Dirección", pedido.direccion));
     cont.appendChild(info);
 

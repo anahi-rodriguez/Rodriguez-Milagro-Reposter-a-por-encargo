@@ -58,6 +58,7 @@
         </div>
         </header>
         <section class="tarjetas" id="tarjetas"></section>
+        <div id="aviso-pedidos-pendientes" class="aviso-pedidos oculto"></div>
         <section class="rejilla-principal">
         <div class="panel">
             <div class="panel-cabecera"><h3>Próximas entregas</h3><button class="enlace" id="ir-pedidos">Ver pedidos →</button></div>
@@ -158,8 +159,17 @@
         <div class="tabla-contenedor">
         <table>
             <thead>
-            <tr><th>ID</th><th>Cliente</th><th>Entrega</th><th>Total</th><th>Anticipo</th><th>Saldo</th><th>Estado</th><th>Acciones</th></tr>
-            </thead>
+<tr>
+    <th>ID</th>
+    <th>Cliente</th>
+    <th>Entrega</th>
+    <th>Inicio recomendado</th>
+    <th>Total</th>
+    <th>Anticipo</th>
+    <th>Saldo</th>
+    <th>Estado</th>
+    <th>Acciones</th>
+</tr>            </thead>
             <tbody id="filas-pedidos"></tbody>
         </table>
         </div>

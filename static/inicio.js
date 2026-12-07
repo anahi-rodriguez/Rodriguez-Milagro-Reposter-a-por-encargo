@@ -2,6 +2,46 @@
 const ESTADOS_ACTIVOS = ["pendiente", "confirmado", "en_preparacion"];
 let datosInicio = null; // se guardan para reutilizarlos en las páginas de detalle
 
+let temporizadorAvisos = null;
+
+function actualizarAvisoPedidos(pedidos) {
+  const aviso = $("aviso-pedidos-pendientes");
+  const pendientes = pedidos.filter((p) => p.estado === "pendiente").length;
+
+  aviso.innerHTML = "";
+
+  if (pendientes === 0) {
+    aviso.classList.add("oculto");
+    return;
+  }
+
+  aviso.classList.remove("oculto");
+
+  const texto = el(
+    "span",
+    pendientes === 1
+      ? "Hay 1 pedido pendiente de revisión."
+      : `Hay ${pendientes} pedidos pendientes de revisión.`
+  );
+
+  const boton = el("button", "Ver pedidos");
+  boton.type = "button";
+  boton.addEventListener("click", () => cambiarSeccion("pedidos"));
+
+  aviso.append(texto, boton);
+}
+
+async function revisarPedidosPendientes() {
+  if (seccion !== "inicio") return;
+
+  try {
+    const pedidos = await llamarApi("/pedidos/");
+    actualizarAvisoPedidos(pedidos);
+  } catch (error) {
+    console.error("No se pudo actualizar el aviso de pedidos:", error);
+  }
+}
+
 function saludoSegunHora() {
   const hora = new Date().getHours();
   if (hora < 12) return "Buenos días";
@@ -38,6 +78,11 @@ async function cargarInicio() {
     const nombres = {};
     for (const c of clientes) nombres[c.id] = c.nombre;
     datosInicio = { pedidos, clientes, ingredientes, nombres };
+    actualizarAvisoPedidos(pedidos);
+
+if (temporizadorAvisos) clearInterval(temporizadorAvisos);
+
+temporizadorAvisos = setInterval(revisarPedidosPendientes, 30000);
 
     $("saludo").textContent = saludoSegunHora();
     $("fecha-hoy").textContent = "Resumen de tu repostería · " + fechaLegible(fechaEnDias(0));
